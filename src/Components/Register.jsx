@@ -461,7 +461,7 @@ const Register = () => {
           <div className="w-100" style={{ maxWidth: step === "register" ? "480px" : "440px" }}>
             <div className="text-center mb-2">
               <img
-                src="/images/logo-lg.png"
+                src="/images/logo.jpg"
                 alt="Dollar Tax Filer"
                 style={{ maxWidth: "135px", height: "auto" }}
               />

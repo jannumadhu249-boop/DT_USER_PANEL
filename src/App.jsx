@@ -21,7 +21,9 @@ import MyTaxSummary from "./pages/MyTaxSummary/MyTaxSummary";
 import SendQuery from "./pages/SendQuery";
 import VerifyEmail from "./pages/VerifyEmail";
 import MakePayment from "./pages/MakePayment";
+import PaymentInProgress from "./Components/PaymentInProgress";
 import Profile from "./pages/Profile";
+import PaymentCompleted from "./Components/PaymentCompleted";
 
 function App() {
   return (
@@ -55,6 +57,8 @@ function App() {
         <Route path="/dashboard/fbar" element={<FBARQuestionnaire />} />
         <Route path="/dashboard/organizer" element={<TaxOrganizer />} />
         <Route path="/dashboard/make-payment" element={<MakePayment />} />
+        <Route path="/dashboard/payment-in-progress" element={<PaymentInProgress />} />
+        <Route path="/dashboard/payment-completed" element={<PaymentCompleted />} />
         <Route path="/send-query" element={<SendQuery />} />
         <Route path="/change-password" element={<ChangePassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />

@@ -227,7 +227,7 @@ const SendQuery = () => {
                         <th style={{ minWidth: "100px" }}>Your Query</th>
                         <th style={{ minWidth: "100px" }}>Admin Reply</th>
                         <th>Type</th>
-                        <th>Status</th>
+                       
                         <th>Date</th>
                       </tr>
                     </thead>
@@ -244,7 +244,7 @@ const SendQuery = () => {
                             {q.admin_reply || q.reply || "-"}
                           </td>
                           <td>{q.type}</td>
-                          <td>{q.status}</td>
+                       
                           <td style={{ fontSize: "0.875rem", color: "#64748b" }}>
                             {formatDate(q.date || q.createdAt)}
                           </td>

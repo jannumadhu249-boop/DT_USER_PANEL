@@ -127,11 +127,24 @@ const ProfileDropdown = () => {
   const displayName = user?.name || user?.first_name || '';
   const displayEmail = user?.email || '';
   const displayFileNo = user?.file_no || '—';
-  const displayFileStatus =
+  const rawFileStatus =
     user?.file_status?.name ||
     user?.file_status?.label ||
     (typeof user?.file_status === 'string' ? user.file_status : '') ||
-    '—';
+    '';
+  const fileStatusCode = (
+    user?.file_status?.code ||
+    user?.file_status_code ||
+    ''
+  ).toUpperCase().trim();
+  const isRejectedStatus = fileStatusCode === 'EF_REJ' || /rejected/i.test(rawFileStatus);
+  const isCityReturnStatus = fileStatusCode === 'C_R' || /city\s*return/i.test(rawFileStatus);
+
+  const displayFileStatus = isRejectedStatus
+    ? 'E - Filed & Awaiting Acceptance - 1'
+    : isCityReturnStatus
+      ? 'E-Filing Accepted & Filing Complete'
+      : (rawFileStatus || '—');
   const userInitial = displayName ? displayName.trim().charAt(0).toUpperCase() : '';
 
   return (

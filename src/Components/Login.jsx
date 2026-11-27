@@ -461,7 +461,7 @@ const Login = () => {
           <div className="w-100" style={{ maxWidth: "460px" }}>
             <div className="text-center mb-4">
               <img
-                src="/images/logo-lg.png"
+                src="/images/logo.jpg"
                 alt="Dollar Tax Filer"
                 style={{ maxWidth: "160px", height: "auto" }}
               />

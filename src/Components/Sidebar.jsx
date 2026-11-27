@@ -247,7 +247,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
           {/* Brand Logo */}
           <div className="logo-container">
             <img
-              src="/images/logo-lg.png"
+              src="/images/logo.jpg"
               alt="Dollar Tax Filer"
               className="sidebar-logo"
               onClick={() => navigate("/dashboard")}

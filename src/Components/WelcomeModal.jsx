@@ -1,5 +1,5 @@
-import React from "react";
 import { Sparkles, X } from "lucide-react";
+import { resolveFilingStatusInfo } from "../utils/filingStatus";
 import "../styles/Modal.css";
 
 const WelcomeModal = ({ isOpen, onClose, userData }) => {
@@ -7,10 +7,30 @@ const WelcomeModal = ({ isOpen, onClose, userData }) => {
 
   const displayName = userData?.name || "Valued Client";
   const fileNo = userData?.file_no || "N/A";
-  const statusName =
-    typeof userData?.file_status === "string"
-      ? userData.file_status
-      : userData?.file_status?.name || "Interview Pending";
+
+  // The profile endpoint can send `file_status` as a workflow code ("PP_EF"),
+  // as a ready-made label, or as { code, name }. Route all three through the
+  // shared mapping so the badge never shows a raw code.
+  const rawStatus = userData?.file_status;
+  const rawStatusText = typeof rawStatus === "string" ? rawStatus.trim() : "";
+  const stringIsCode = /^[A-Z][A-Z0-9_]*$/.test(rawStatusText);
+
+  const statusCode =
+    (stringIsCode ? rawStatusText : "") ||
+    (typeof rawStatus === "object" ? rawStatus?.code : "") ||
+    userData?.file_status_code ||
+    "";
+  const statusText =
+    (rawStatusText && !stringIsCode ? rawStatusText : "") ||
+    (typeof rawStatus === "object" ? rawStatus?.name : "") ||
+    userData?.file_status_name ||
+    "";
+
+  const resolvedStatus = resolveFilingStatusInfo({
+    fileStatusCode: statusCode,
+    fileStatusName: statusText,
+  });
+  const statusName = statusText || resolvedStatus.name || resolvedStatus.label || "Registered";
 
   return (
     <div className="welcome-modal-overlay" onClick={onClose}>
@@ -53,18 +73,6 @@ const WelcomeModal = ({ isOpen, onClose, userData }) => {
               <span className="welcome-modal-status-badge">{statusName}</span>
             </div>
           </div>
-{/* 
-          <p className="welcome-modal-desc">
-            Our dedicated team of CPA tax experts is ready to process your returns accurately, maximize your deductions, and secure your maximum refund.
-          </p> */}
-
-          {/* <button
-            type="button"
-            className="welcome-modal-btn"
-            onClick={onClose}
-          >
-            Get Started 🚀
-          </button> */}
         </div>
       </div>
     </div>

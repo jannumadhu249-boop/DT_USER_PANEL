@@ -10,18 +10,14 @@ import {
   Calendar,
   Download,
   MessageSquare,
-  AlertCircle,
   Check,
   CheckCircle,
   Info,
   ArrowRight,
-  Send,
-  X,
-  Loader2,
   ChevronRight,
   HelpCircle,
   Headphones,
-  User,
+  User, 
   Edit3,
   Save,
 } from "lucide-react";
@@ -42,10 +38,9 @@ import "../styles/Dashboard.css";
 import "../styles/ClientDashboard.css";
 import "../styles/ck-content.css";
 import SendQueryModal from "../Components/SendQueryModal";
+import ExpertMessageModal from "../Components/ExpertMessageModal";
 
 // ── DOMPurify configuration ─────────────────────────────────────────────
-// Allow all standard HTML tags, inline styles, alignments, fonts, lists, tables,
-// and safe attributes produced by CKEditor 5 in the Admin Dashboard.
 const PURIFY_CONFIG = {
   USE_PROFILES: { html: true },
   ADD_TAGS: ["colgroup", "col", "figure", "figcaption", "mark", "u", "s", "strike"],
@@ -69,10 +64,7 @@ const PURIFY_CONFIG = {
   ALLOW_DATA_ATTR: true,
 };
 
-/**
- * Sanitize CKEditor HTML and return safe markup.
- * Also detects if the content is plain text (no HTML tags) and wraps it in a <p>.
- */
+
 function sanitizeCkHtml(html) {
   if (!html || typeof html !== "string") return "";
   const trimmed = html.trim();
@@ -126,15 +118,12 @@ const ClientDashboard = () => {
   const [taxpayerData, setTaxpayerData] = useState(null);
   const [documentsData, setDocumentsData] = useState(null);
   const [schedulesData, setSchedulesData] = useState(null);
-  const [referralSummary, setReferralSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showWelcomeModal, setShowWelcomeModal] = useState(false);
   const [welcomeUserData, setWelcomeUserData] = useState(null);
+  // The dialog owns its own message/sending/success/error state; the page only
+  // needs to know whether it is visible.
   const [showPocModal, setShowPocModal] = useState(false);
-  const [pocMessage, setPocMessage] = useState("");
-  const [pocSending, setPocSending] = useState(false);
-  const [pocSuccess, setPocSuccess] = useState("");
-  const [pocError, setPocError] = useState("");
   const [isQueryModalOpen, setIsQueryModalOpen] = useState(false);
 
   const navigate = useNavigate();
@@ -220,24 +209,6 @@ const ClientDashboard = () => {
     }
   };
 
-  const fetchReferralSummary = async () => {
-    try {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      if (!token) return;
-      // Same endpoint used by the Referrals Details page; only the summary is needed here.
-      const res = await fetch(`${URLS.GetReferrals}?page=1&limit=1`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.success && data.summary) setReferralSummary(data.summary);
-      }
-    } catch (err) {
-      console.error("Error fetching referral summary:", err);
-    }
-  };
-
   const fetchUserProfile = async () => {
     try {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -301,7 +272,6 @@ const ClientDashboard = () => {
     fetchTaxpayerData();
     fetchDocumentsData();
     fetchScheduleData();
-    fetchReferralSummary();
     const handleUserUpdated = () => {
       loadUser();
       fetchDashboardData();
@@ -309,7 +279,6 @@ const ClientDashboard = () => {
       fetchTaxpayerData();
       fetchDocumentsData();
       fetchScheduleData();
-      fetchReferralSummary();
     };
     window.addEventListener("user-updated", handleUserUpdated);
     const handleResize = () => setSidebarOpen(window.innerWidth > 768);
@@ -323,11 +292,17 @@ const ClientDashboard = () => {
 
   if (!user) return null;
 
+  // ── Dashboard payload → UI mapping ───────────────────────────────────
   const header = dashboardData?.header;
-  const cards = dashboardData?.cards;
+  const deadlineCard = dashboardData?.cards?.days_to_deadline;
+  const documentsCard = dashboardData?.cards?.documents;
+  const preparerCard = dashboardData?.cards?.preparer;
+  const contactCard = dashboardData?.point_of_contact;
+  const referralRewards = dashboardData?.referral_rewards;
 
   const displayName = header?.name || dashboardData?.member?.name || user?.name || user?.first_name || "";
-  const displayFileNo = header?.file_no || dashboardData?.member?.file_no || user?.file_no || "";
+  const displayFileNo = header?.file_no ?? dashboardData?.member?.file_no ?? user?.file_no ?? "";
+  const displayTaxYear = header?.year || "";
 
   // Single source of truth for the current file status: the raw API value is
   // normalised into one canonical workflow code used by every stage below.
@@ -337,33 +312,40 @@ const ClientDashboard = () => {
     info: currentStatusInfo,
   } = resolveFileStatus({ header, dashboardData, user });
 
-  const displayStatus = currentStatusInfo.label || fileStatusName || "Registered";
+  const isRejectedStatus =
+    fileStatusCode === "EF_REJ" ||
+    /rejected/i.test(fileStatusName) ||
+    /rejected/i.test(currentStatusInfo?.label);
+
+  const displayStatus = isRejectedStatus
+    ? "E - Filed & Awaiting Acceptance - 1"
+    : (currentStatusInfo.label || fileStatusName || "Registered");
 
   const detailedProgress = getDetailedStageProgress(currentStatusInfo.code);
   const graphProgress = detailedProgress.overallProgress;
 
-  const calculateDaysToDeadline = () => {
-    const today = new Date();
-    const deadline = new Date(today.getFullYear(), 3, 15);
-    if (today > deadline) deadline.setFullYear(deadline.getFullYear() + 1);
-    const diffDays = Math.ceil((deadline - today) / (1000 * 60 * 60 * 24));
-    return diffDays > 0 ? diffDays : 62;
-  };
+  // Tax Deadline card: the backend owns the countdown. `days` arrives as null
+  // until the deadline window opens, so we show a dash instead of inventing one.
+  const deadlineDays =
+    deadlineCard?.days !== null &&
+    deadlineCard?.days !== undefined &&
+    Number.isFinite(Number(deadlineCard.days))
+      ? Number(deadlineCard.days)
+      : null;
+  const deadlineCaption =
+    deadlineCard?.status || deadlineCard?.label || "Remaining until next filing deadline";
 
-  const daysDeadline =
-    cards?.days_to_deadline?.days != null ? cards.days_to_deadline.days :
-    dashboardData?.deadline?.days_remaining != null ? dashboardData.deadline.days_remaining :
-    calculateDaysToDeadline();
-
-  const referralAmount = dashboardData?.referral?.amount ?? dashboardData?.referral_rewards?.amount ?? 0;
-  const referralTotalEarned = referralSummary?.total ?? referralSummary?.total_amount ?? 0;
+  // Referral Rewards card, mapped straight from `referral_rewards`:
+  const referralBonusAmount = Number(referralRewards?.available_referral_bonus ?? 0);
+  const referralCreditAvailable = Number(referralRewards?.my_available_registration_credit ?? 0);
 
   const formatAmount = (value) => {
     const num = typeof value === "number" ? value : Number(value);
     return Number.isFinite(num) ? num.toFixed(2) : "0.00";
   };
 
-  const poc = dashboardData?.point_of_contact || cards?.preparer || dashboardData?.preparer;
+  // point_of_contact carries the full record (name, email, phone); the preparer
+  const poc = contactCard || preparerCard || dashboardData?.preparer;
   const pocName = poc?.name || "";
   const pocPhone = poc?.contact_number || "";
   const pocEmail = poc?.email || "";
@@ -405,71 +387,99 @@ const ClientDashboard = () => {
     return false;
   })();
 
-  // Intake step statuses from API
+  // ── Complete Your Intake: use status directly from API ──────────────
   const intakeStepsApi = Array.isArray(dashboardData?.complete_your_intake?.steps)
     ? dashboardData.complete_your_intake.steps
     : [];
-  const getIntakeStatus = (key, fallback) => {
+
+  const getIntakeStatus = (key, fallback = "Pending") => {
     const found = intakeStepsApi.find((s) => s?.key === key);
-    if (typeof found?.status === "string" && found.status.trim()) return found.status;
-    return typeof fallback === "string" ? fallback : "";
+    if (typeof found?.status === "string" && found.status.trim()) {
+      return found.status.trim();
+    }
+    const secondary =
+      dashboardData?.intake?.[key]?.status ||
+      dashboardData?.[key]?.status ||
+      fallback;
+    return typeof secondary === "string" && secondary.trim() ? secondary.trim() : fallback;
   };
 
-  // Client Info is only completed by an actual taxpayer record (or the backend
-  // intake status). Spouse / dependent data never completes this stage.
-  const taxpayerIntakeStatus = getIntakeStatus("basic_information", "");
-  const isTaxpayerCompleted = Boolean(
-    hasSubmittedTaxpayerInfo(taxpayerData) ||
-    hasSubmittedTaxpayerInfo(dashboardData?.taxpayer) ||
-    taxpayerIntakeStatus.toLowerCase() === "complete" ||
-    taxpayerIntakeStatus.toLowerCase() === "completed"
+  // Intake step statuses directly from API complete_your_intake
+  // complete_your_intake.steps is authoritative; the documents card only supplies
+  // a fallback when the backend omits that step.
+  const basicInfoStatus = getIntakeStatus("basic_information", "Pending");
+  const documentsStatus = getIntakeStatus("documents", documentsCard?.status || "Pending");
+  const consultationStatus = getIntakeStatus("consultation", "Not started");
+
+  // Each intake step also carries an optional title/description. The backend may
+  // leave them empty, so the panel keeps its own copy as the fallback text.
+  const getIntakeStepCopy = (key, fallbackTitle, fallbackDescription) => {
+    const found = intakeStepsApi.find((s) => s?.key === key);
+    const title = typeof found?.title === "string" && found.title.trim() ? found.title.trim() : fallbackTitle;
+    const description =
+      typeof found?.description === "string" && found.description.trim()
+        ? found.description.trim()
+        : fallbackDescription;
+    return { title, description };
+  };
+
+  const basicInfoCopy = getIntakeStepCopy(
+    "basic_information",
+    "Basic Information",
+    "Personal identity, spouse info, dependents, and bank details."
+  );
+  const documentsCopy = getIntakeStepCopy(
+    "documents",
+    "Upload Tax Documents",
+    "W-2 forms, 1099s, prior year returns, and related tax papers."
+  );
+  const consultationCopy = getIntakeStepCopy(
+    "consultation",
+    "Schedule Consultation",
+    "Book a dedicated discussion with your tax preparation executive."
   );
 
-  const basicInfoStatus = isTaxpayerCompleted
-    ? "Complete"
-    : getIntakeStatus("basic_information", dashboardData?.intake?.basic_information?.status || "Pending");
+  const isStepComplete = (status) => Boolean(status && /^(complete|completed|done)$/i.test(status.trim()));
 
-  // A single successfully uploaded document completes the Documents stage.
-  const documentsStatusRaw = getIntakeStatus(
-    "documents",
-    dashboardData?.intake?.documents?.status ||
-    dashboardData?.intake?.document_uploads?.status ||
-    ""
+  const totalIntakeSteps =
+    typeof dashboardData?.complete_your_intake?.total === "number" && dashboardData.complete_your_intake.total > 0
+      ? dashboardData.complete_your_intake.total
+      : 3;
+
+  const completedIntakeCount =
+    typeof dashboardData?.complete_your_intake?.completed === "number"
+      ? dashboardData.complete_your_intake.completed
+      : [basicInfoStatus, documentsStatus, consultationStatus].filter(isStepComplete).length;
+
+  const intakeProgressPercent = Math.round((completedIntakeCount / totalIntakeSteps) * 100);
+
+  // Pill badge helper
+  const getStatusPillClass = (status) => {
+    if (!status) return "dt-pill not-started";
+    const s = status.toLowerCase().trim();
+    if (s === "complete" || s === "completed" || s === "done") return "dt-pill done";
+    if (s === "in progress" || s === "in_progress" || s === "inprogress" || s === "todo") return "dt-pill todo";
+    return "dt-pill not-started";
+  };
+
+  // Derive completion for journey step badges from intake status and submission data
+  const isTaxpayerCompleted = Boolean(
+    isStepComplete(basicInfoStatus) ||
+    hasSubmittedTaxpayerInfo(taxpayerData) ||
+    hasSubmittedTaxpayerInfo(dashboardData?.taxpayer)
   );
 
   const isDocumentsCompleted = Boolean(
+    isStepComplete(documentsStatus) ||
     hasUploadedDocuments(
       documentsData,
       dashboardData?.documents,
       dashboardData?.uploaded_documents,
       dashboardData?.document_uploads
-    ) ||
-    documentsStatusRaw?.toLowerCase() === "complete" ||
-    documentsStatusRaw?.toLowerCase() === "completed"
+    )
   );
 
-  const documentsStatus = isDocumentsCompleted
-    ? "Complete"
-    : (documentsStatusRaw || "Not started");
-
-  const consultationStatus = getIntakeStatus("consultation", dashboardData?.intake?.consultation?.status || "Not started");
-
-  const completedIntakeCount = [basicInfoStatus, documentsStatus, consultationStatus].filter(
-    (s) => s?.toLowerCase() === "complete" || s?.toLowerCase() === "completed" || s?.toLowerCase() === "done"
-  ).length;
-  const intakeProgressPercent = Math.round((completedIntakeCount / 3) * 100);
-
-  // Pill badge helper
-  const getStatusPillClass = (status) => {
-    if (!status) return "dt-pill not-started";
-    const s = status.toLowerCase();
-    if (s === "complete" || s === "completed" || s === "done") return "dt-pill done";
-    return "dt-pill not-started";
-  };
-
   // ── Overview content from API ─────────────────────────────────────────
-  // The Admin CKEditor saves full HTML to the `page_title` field.
-  // We try every known field path so we don't miss newly-added backend shapes.
   const dashboardContent = dashboardData?.dashboard_content || dashboardData?.dashboardContent;
 
   // Pick the first non-empty HTML/text value across all candidate field paths.
@@ -482,7 +492,6 @@ const ClientDashboard = () => {
       dashboardContent?.content,
       dashboardContent?.html,
       dashboardContent?.text,
-      // Top-level fallbacks (some backends hoist these)
       dashboardData?.page_title,
       dashboardData?.description,
       dashboardData?.content,
@@ -575,36 +584,6 @@ const ClientDashboard = () => {
   }));
 
   const emailVerified = isEmailVerified(user);
-
-  const handleSendPocMessage = async (e) => {
-    if (e) e.preventDefault();
-    if (!pocMessage.trim()) return;
-    setPocSending(true);
-    setPocError("");
-    setPocSuccess("");
-    try {
-      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
-      if (!token) { setPocError("You are not logged in."); setPocSending(false); return; }
-      const payload = { first_name: user?.first_name || user?.name || "Client", mobile: user?.contact_number || user?.mobile || "", message: pocMessage.trim() };
-      const response = await fetch(URLS.SendMessage, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(payload),
-      });
-      const data = await response.json();
-      if (data.success) {
-        setPocSuccess("Message sent successfully!");
-        setPocMessage("");
-        setTimeout(() => setPocSuccess(""), 3500);
-      } else {
-        setPocError(data.message || "Failed to send message.");
-      }
-    } catch (err) {
-      setPocError("Network error. Please try again.");
-    } finally {
-      setPocSending(false);
-    }
-  };
 
   const ActivityIcon = ({ type }) => {
     const base = { width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
@@ -723,8 +702,11 @@ const ClientDashboard = () => {
                   <span className="cd-metric-label">Tax Deadline</span>
                   <div className="cd-metric-icon cd-icon-orange"><Calendar size={16} /></div>
                 </div>
-                <p className="cd-metric-value">{daysDeadline ?? "—"} <span className="cd-metric-unit">days</span></p>
-                <span className="cd-metric-sub">Remaining until next filing deadline</span>
+                <p className="cd-metric-value">
+                  {deadlineDays ?? "—"}
+                  {deadlineDays !== null && <span className="cd-metric-unit"> days</span>}
+                </p>
+                <span className="cd-metric-sub">{deadlineCaption}</span>
               </div>
 
               <div className="cd-metric-card">
@@ -740,14 +722,16 @@ const ClientDashboard = () => {
                 <div className="cd-refer-values">
                   <div className="cd-refer-stat">
                     <span className="cd-refer-stat-head">
-                      <span className="cd-bonus-label">Bonus</span>
-                      {/* <span className="cd-bonus-chip">Credit</span> */}
+                      <span className="cd-bonus">Bonus</span>
                     </span>
-                    <p className="cd-metric-value">${formatAmount(referralTotalEarned)}</p>
+                    <p className="cd-metric-value">${formatAmount(referralBonusAmount)}</p>
                   </div>
                   <div className="cd-refer-stat cd-refer-stat-right">
-                    <span className="cd-bonus-chip">Credit</span>
-                    <p className="cd-metric-value">${formatAmount(referralAmount)}</p>
+                    {/* <span className="cd-bonus-chip">Credit</span> */}
+                    <span className="cd-refer-stat-head">
+                      <span className="cd-bonus">Credit</span>
+                    </span>
+                    <p className="cd-metric-value">${formatAmount(referralCreditAvailable)}</p>
                   </div>
                 </div>
                 <button className="cd-refer-link" onClick={() => navigate("/dashboard/referrals")}>
@@ -786,62 +770,6 @@ const ClientDashboard = () => {
                   </div>
                 </div>
 
-                {/* {isEditingGuidance && (
-                  <div style={{ marginBottom: "16px" }}>
-                    <CKEditor
-                      editor={ClassicEditor}
-                      data={guidanceContent}
-                      onChange={(event, editor) => {
-                        const data = editor.getData();
-                        setGuidanceContent(data);
-                      }}
-                      config={{
-                        toolbar: ['heading', '|', 'bold', 'italic', 'link', 'bulletedList', 'numberedList', '|', 'undo', 'redo']
-                      }}
-                    />
-
-                    <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
-                      <button
-                        onClick={handleSaveGuidance}
-                        style={{
-                          background: "#1D2347",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "6px",
-                          padding: "8px 16px",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px"
-                        }}
-                      >
-                        <Save size={14} />
-                        Save Changes
-                      </button>
-                      <button
-                        onClick={handleCancelEdit}
-                        style={{
-                          background: "transparent",
-                          color: "#6B7280",
-                          border: "1px solid #E5E7EB",
-                          borderRadius: "6px",
-                          padding: "8px 16px",
-                          fontSize: "13px",
-                          fontWeight: 600,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px"
-                        }}
-                      >
-                        <X size={14} />
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                )} */}
 
                 {(
                   <>
@@ -849,12 +777,6 @@ const ClientDashboard = () => {
                       {canShowOverviewImage && (
                         <OverviewBannerImg imagePath={overviewImage} />
                       )}
-                      {/* {guidanceContent && (
-                        <div 
-                          className="cd-overview-body"
-                          dangerouslySetInnerHTML={{ __html: guidanceContent }}
-                        />
-                      )} */}
                       {overviewBodyHtml && (
                         <div
                           className="cd-overview-body ck-content-view"
@@ -879,7 +801,7 @@ const ClientDashboard = () => {
                       <div className="d-flex align-items-center gap-2">
                         <h2 className="cd-intake-title">Complete Your Intake</h2>
                         <span className="cd-intake-status-chip">
-                          {completedIntakeCount === 3 ? "All Complete" : "Action Required"}
+                          {completedIntakeCount === totalIntakeSteps ? "All Complete" : "Action Required"}
                         </span>
                       </div>
                       <p className="cd-intake-sub">Finish these required milestones so our tax specialists can prepare your return.</p>
@@ -888,7 +810,7 @@ const ClientDashboard = () => {
 
                   <div className="cd-intake-progress-box">
                     <div className="cd-intake-progress-info">
-                      <span className="cd-intake-progress-text">{completedIntakeCount} of 3 Steps Done</span>
+                      <span className="cd-intake-progress-text">{completedIntakeCount} of {totalIntakeSteps} Steps Done</span>
                       <span className="cd-intake-progress-pct">{intakeProgressPercent}%</span>
                     </div>
                     <div className="cd-intake-progress-track">
@@ -903,7 +825,7 @@ const ClientDashboard = () => {
                 {/* 3 Modern Intake Step Cards in a Neat Grid */}
                 <div className="cd-intake-grid">
                   {/* Step 1 – Basic Information */}
-                  <div className={`cd-intake-tile ${basicInfoStatus?.toLowerCase() === "complete" || basicInfoStatus?.toLowerCase() === "completed" ? "cd-tile-complete" : ""}`}>
+                  <div className={`cd-intake-tile ${isStepComplete(basicInfoStatus) ? "cd-tile-complete" : ""}`}>
                     <div className="cd-intake-tile-top">
                       <span className="cd-intake-step-tag">Step 1</span>
                       <span className={getStatusPillClass(basicInfoStatus)}>
@@ -911,16 +833,16 @@ const ClientDashboard = () => {
                       </span>
                     </div>
                     <div className="cd-intake-tile-main">
-                      <div className={`cd-intake-tile-icon ${basicInfoStatus?.toLowerCase() === "complete" || basicInfoStatus?.toLowerCase() === "completed" ? "icon-done" : "icon-user"}`}>
-                        {basicInfoStatus?.toLowerCase() === "complete" || basicInfoStatus?.toLowerCase() === "completed" ? (
+                      <div className={`cd-intake-tile-icon ${isStepComplete(basicInfoStatus) ? "icon-done" : "icon-user"}`}>
+                        {isStepComplete(basicInfoStatus) ? (
                           <Check size={18} strokeWidth={3} />
                         ) : (
                           <User size={18} />
                         )}
                       </div>
                       <div className="cd-intake-tile-text">
-                        <h4>Basic Information</h4>
-                        <p>Personal identity, spouse info, dependents, and bank details.</p>
+                        <h4>{basicInfoCopy.title}</h4>
+                        <p>{basicInfoCopy.description}</p>
                       </div>
                     </div>
                     <div className="cd-intake-tile-footer">
@@ -935,7 +857,7 @@ const ClientDashboard = () => {
                   </div>
 
                   {/* Step 2 – Upload Documents */}
-                  <div className={`cd-intake-tile ${documentsStatus?.toLowerCase() === "complete" || documentsStatus?.toLowerCase() === "completed" ? "cd-tile-complete" : ""}`}>
+                  <div className={`cd-intake-tile ${isStepComplete(documentsStatus) ? "cd-tile-complete" : ""}`}>
                     <div className="cd-intake-tile-top">
                       <span className="cd-intake-step-tag">Step 2</span>
                       <span className={getStatusPillClass(documentsStatus)}>
@@ -943,16 +865,16 @@ const ClientDashboard = () => {
                       </span>
                     </div>
                     <div className="cd-intake-tile-main">
-                      <div className={`cd-intake-tile-icon ${documentsStatus?.toLowerCase() === "complete" || documentsStatus?.toLowerCase() === "completed" ? "icon-done" : "icon-upload"}`}>
-                        {documentsStatus?.toLowerCase() === "complete" || documentsStatus?.toLowerCase() === "completed" ? (
+                      <div className={`cd-intake-tile-icon ${isStepComplete(documentsStatus) ? "icon-done" : "icon-upload"}`}>
+                        {isStepComplete(documentsStatus) ? (
                           <Check size={18} strokeWidth={3} />
                         ) : (
                           <Upload size={18} />
                         )}
                       </div>
                       <div className="cd-intake-tile-text">
-                        <h4>Upload Tax Documents</h4>
-                        <p>W-2 forms, 1099s, prior year returns, and related tax papers.</p>
+                        <h4>{documentsCopy.title}</h4>
+                        <p>{documentsCopy.description}</p>
                       </div>
                     </div>
                     <div className="cd-intake-tile-footer">
@@ -967,7 +889,7 @@ const ClientDashboard = () => {
                   </div>
 
                   {/* Step 3 – Schedule Consultation */}
-                  <div className={`cd-intake-tile ${consultationStatus?.toLowerCase() === "complete" || consultationStatus?.toLowerCase() === "completed" ? "cd-tile-complete" : ""}`}>
+                  <div className={`cd-intake-tile ${isStepComplete(consultationStatus) ? "cd-tile-complete" : ""}`}>
                     <div className="cd-intake-tile-top">
                       <span className="cd-intake-step-tag">Step 3</span>
                       <span className={getStatusPillClass(consultationStatus)}>
@@ -975,16 +897,16 @@ const ClientDashboard = () => {
                       </span>
                     </div>
                     <div className="cd-intake-tile-main">
-                      <div className={`cd-intake-tile-icon ${consultationStatus?.toLowerCase() === "complete" || consultationStatus?.toLowerCase() === "completed" ? "icon-done" : "icon-calendar"}`}>
-                        {consultationStatus?.toLowerCase() === "complete" || consultationStatus?.toLowerCase() === "completed" ? (
+                      <div className={`cd-intake-tile-icon ${isStepComplete(consultationStatus) ? "icon-done" : "icon-calendar"}`}>
+                        {isStepComplete(consultationStatus) ? (
                           <Check size={18} strokeWidth={3} />
                         ) : (
                           <Calendar size={18} />
                         )}
                       </div>
                       <div className="cd-intake-tile-text">
-                        <h4>Schedule Consultation</h4>
-                        <p>Book a dedicated discussion with your tax preparation executive.</p>
+                        <h4>{consultationCopy.title}</h4>
+                        <p>{consultationCopy.description}</p>
                       </div>
                     </div>
                     <div className="cd-intake-tile-footer">
@@ -1005,7 +927,7 @@ const ClientDashboard = () => {
             <div className="cd-journey-panel">
               <div className="cd-journey-header">
                 <div>
-                  <h2 className="cd-journey-title">Tax Year 2026</h2>
+                  <h2 className="cd-journey-title">{displayTaxYear ? `Tax Year ${displayTaxYear}` : "Tax Year"}</h2>
                   <p className="cd-journey-sub">Filing Progress &amp; Workflow</p>
                 </div>
                 <div className="cd-journey-status-badge">Status: {displayStatus}</div>
@@ -1113,20 +1035,6 @@ const ClientDashboard = () => {
                     </button>
                   </div>
                 </div>
-
-                {/* <div className="cd-expert-assist">
-                  <div className="cd-expert-assist-top">
-                    <div className="cd-expert-assist-icon"><Headphones size={22} /></div>
-                    <div>
-                      <h4>Need Expert Assistance?</h4>
-                      <p>Our CPA support team is available Mon-Fri.</p>
-                    </div>
-                  </div>
-                  <div className="cd-expert-assist-actions">
-                    <button className="cd-assist-btn cd-assist-primary" onClick={() => setShowPocModal(true)}>Start Live Chat</button>
-                    <button className="cd-assist-btn cd-assist-secondary" onClick={() => pocPhone && window.open(`tel:${pocPhone}`)}>Call Support</button>
-                  </div>
-                </div> */}
               </div>
             </div>
           </div>
@@ -1141,55 +1049,15 @@ const ClientDashboard = () => {
         userData={welcomeUserData}
       />
 
-      {showPocModal && (
-        <div onClick={() => { setShowPocModal(false); setPocMessage(""); setPocError(""); setPocSuccess(""); }}
-          style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div onClick={(e) => e.stopPropagation()}
-            style={{ background: "#fff", borderRadius: "16px", width: "100%", maxWidth: "500px", boxShadow: "0 20px 60px rgba(0,0,0,0.3)", overflow: "hidden" }}>
-            <div style={{ padding: "20px 24px", borderBottom: "1px solid #E5E7EB", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <div style={{ width: 48, height: 48, borderRadius: "50%", background: "linear-gradient(135deg,#FED7AA,#FB923C)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px", fontWeight: 700, color: "#fff" }}>{pocInitials}</div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 600, color: "#1F2937" }}>{pocName || "Support Specialist"}</h3>
-                  <p style={{ margin: 0, fontSize: "14px", color: "#6B7280" }}>{pocPhoneDisplay}</p>
-                </div>
-              </div>
-              <button onClick={() => { setShowPocModal(false); setPocMessage(""); setPocError(""); setPocSuccess(""); }}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#9CA3AF", padding: "4px", display: "flex" }}>
-                <X size={24} />
-              </button>
-            </div>
-            <div style={{ padding: "24px" }}>
-              {pocSuccess && (
-                <div style={{ padding: "12px 16px", background: "#EEF2FF", border: "1px solid #1D2347", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#1e1b4b" }}>
-                  <Check size={18} /><span>{pocSuccess}</span>
-                </div>
-              )}
-              {pocError && (
-                <div style={{ padding: "12px 16px", background: "#FEE2E2", border: "1px solid #EF4444", borderRadius: "8px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#991B1B" }}>
-                  <AlertCircle size={18} /><span>{pocError}</span>
-                </div>
-              )}
-              <label style={{ display: "block", fontSize: "14px", fontWeight: 600, color: "#374151", marginBottom: "8px" }}>Your Message</label>
-              <textarea value={pocMessage} onChange={(e) => setPocMessage(e.target.value)} placeholder="Type your message here..." rows={5}
-                style={{ width: "100%", padding: "12px", border: "1px solid #D1D5DB", borderRadius: "8px", fontSize: "14px", fontFamily: "inherit", resize: "vertical", boxSizing: "border-box", outline: "none" }}
-                onFocus={(e) => e.currentTarget.style.borderColor = "#1D2347"}
-                onBlur={(e) => e.currentTarget.style.borderColor = "#D1D5DB"}
-                disabled={pocSending} autoFocus />
-            </div>
-            <div style={{ padding: "16px 24px", borderTop: "1px solid #E5E7EB", display: "flex", gap: "12px", justifyContent: "flex-end" }}>
-              <button onClick={() => { setShowPocModal(false); setPocMessage(""); setPocError(""); setPocSuccess(""); }}
-                style={{ padding: "10px 20px", background: "#F3F4F6", border: "1px solid #D1D5DB", borderRadius: "8px", fontSize: "14px", fontWeight: 500, cursor: "pointer", color: "#374151" }}>
-                Cancel
-              </button>
-              <button onClick={handleSendPocMessage} disabled={pocSending || !pocMessage.trim()}
-                style={{ padding: "10px 24px", background: "linear-gradient(135deg, #1D2347 0%, #2c2f7e 100%)", border: "none", borderRadius: "8px", fontSize: "14px", fontWeight: 500, color: "#fff", cursor: pocSending || !pocMessage.trim() ? "not-allowed" : "pointer", opacity: pocSending || !pocMessage.trim() ? 0.6 : 1, display: "flex", alignItems: "center", gap: "8px" }}>
-                {pocSending ? <><Loader2 size={16} className="spin" /><span>Sending...</span></> : <><Send size={16} /><span>Send Message</span></>}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+   
+      <ExpertMessageModal
+        isOpen={showPocModal}
+        onClose={() => setShowPocModal(false)}
+        expertName={pocName}
+        expertInitials={pocInitials}
+        expertContact={pocPhoneDisplay}
+        user={user}
+      />
 
       <SendQueryModal 
         isOpen={isQueryModalOpen}

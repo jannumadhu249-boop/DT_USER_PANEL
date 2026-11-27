@@ -11,7 +11,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         headers: {
-          Origin: 'http://72.61.116.4:3003',
+          Origin: 'https://api.dollartaxfiler.com',
         },
         rewrite: (path) => path.replace(/^\/payglocal-api/, ''),
       },
@@ -24,7 +24,7 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         headers: {
-          Origin: 'http://72.61.116.4:3003',
+          Origin: 'https://api.dollartaxfiler.com',
         },
         rewrite: (path) => path.replace(/^\/payglocal-api/, ''),
       },

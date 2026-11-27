@@ -3,6 +3,7 @@ import Sidebar from "../../Components/Sidebar";
 import Header from "../../Components/Header";
 import Footer from "../../Components/Footer";
 import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import "../../styles/Dashboard.css";
 import "../../styles/MyTaxSummary.css";
 import { URLS } from "../../url";
@@ -104,6 +105,31 @@ const MyTaxSummary = () => {
     setSearchInput("");
     setSearch("");
     setCurrentPage(1);
+  };
+
+  // Pagination values come from the API response
+  const startRecord = totalRecords === 0 ? 0 : (currentPage - 1) * limit + 1;
+  const endRecord = Math.min(currentPage * limit, totalRecords);
+
+  const handlePageChange = (page) => {
+    if (fetching) return;
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
+  };
+
+  // Build the page button list, collapsing long ranges with ellipses
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    if (currentPage > 3) pages.push("start-ellipsis");
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+      pages.push(p);
+    }
+    if (currentPage < totalPages - 2) pages.push("end-ellipsis");
+    pages.push(totalPages);
+    return pages;
   };
 
   return (
@@ -219,35 +245,49 @@ const MyTaxSummary = () => {
                 )}
               </div>
 
-              {/* Pagination */}
-              {!fetching && !error && totalPages > 1 && (
-                <div className="ts-pagination-wrapper">
-                  <button
-                    className="pagination-btn"
-                    onClick={() => setCurrentPage((p) => p - 1)}
-                    disabled={currentPage === 1}
-                  >
-                    &laquo; Prev
-                  </button>
-                  <span className="ts-page-info">
-                    Page {currentPage} of {totalPages}
-                  </span>
-                  <button
-                    className="pagination-btn"
-                    onClick={() => setCurrentPage((p) => p + 1)}
-                    disabled={currentPage === totalPages}
-                  >
-                    Next &raquo;
-                  </button>
-                </div>
-              )}
-
-              {/* Record count */}
+              {/* Pagination Controls */}
               {!fetching && !error && totalRecords > 0 && (
-                <div className="ts-record-count">
-                  Showing {(currentPage - 1) * limit + 1}–
-                  {Math.min(currentPage * limit, totalRecords)} of {totalRecords}{" "}
-                  records
+                <div className="referral-table-footer">
+                  <div className="referral-record-count">
+                    Showing {startRecord}–{endRecord} of {totalRecords} records
+                  </div>
+                  {totalPages > 1 && (
+                    <div className="referral-pagination">
+                      <button
+                        type="button"
+                        className="referral-page-btn"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage <= 1}
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Prev</span>
+                      </button>
+                      {getPageNumbers().map((page) =>
+                        typeof page === "number" ? (
+                          <button
+                            key={page}
+                            type="button"
+                            className={`referral-page-btn${page === currentPage ? " active" : ""}`}
+                            onClick={() => handlePageChange(page)}
+                            aria-current={page === currentPage ? "page" : undefined}
+                          >
+                            {page}
+                          </button>
+                        ) : (
+                          <span key={page} className="referral-page-ellipsis">…</span>
+                        )
+                      )}
+                      <button
+                        type="button"
+                        className="referral-page-btn"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                      >
+                        <span>Next</span>
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

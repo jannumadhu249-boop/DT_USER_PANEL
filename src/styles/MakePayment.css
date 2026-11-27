@@ -5,7 +5,7 @@
 .make-payment-container {
   padding: 1.75rem 2rem;
   max-width: 1320px;
-  margin: 0 auto;
+  margin: 3 5 0 auto;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #0f172a;
 }
@@ -761,6 +761,27 @@
   color: #0f172a;
 }
 
+/* Payment status pill on the confirmed receipt */
+.mp-receipt-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 0.775rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.mp-receipt-status-pill.success {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
 .mp-actions-group {
   display: flex;
   justify-content: center;
@@ -1128,5 +1149,78 @@
 
 .mp-guide-icon {
   color: #0284c7;
+}
+
+/* ==========================================================================
+   PAYMENT OUTCOME (NOT COMPLETED) VIEW
+   ========================================================================== */
+.mp-outcome-card {
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 3rem 2.5rem;
+  text-align: center;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+  max-width: 680px;
+  margin: 2.5rem auto;
+}
+
+.mp-outcome-icon {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1.75rem auto;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  color: #b45309;
+  box-shadow: 0 0 0 10px rgba(254, 243, 199, 0.6);
+}
+
+.mp-outcome-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.775rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.mp-outcome-note {
+  margin: 0 0 1.75rem 0;
+  font-size: 0.85rem;
+  color: #64748b;
+  line-height: 1.55;
+}
+
+.mp-outcome-card .mp-promo-message.error {
+  margin-bottom: 1.25rem;
+}
+
+.mp-pay-disabled-note {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.9rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.825rem;
+  color: #475569;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.mp-pay-disabled-note svg {
+  flex-shrink: 0;
+  color: #64748b;
 }
 

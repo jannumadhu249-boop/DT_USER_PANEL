@@ -1,6 +1,8 @@
 // const base_url = "http://187.127.143.141:4000/"
 
-const base_url = "http://72.61.116.4:8000/"
+// const base_url = "http://72.61.116.4:8000/"
+
+const base_url = "https://api.dollartaxfiler.com/"
 
 // joined, so the resulting URL never contains a double slash.
 export const BASE_ORIGIN = base_url.replace(/\/+$/, "")
@@ -29,22 +31,15 @@ const isPrivateIpv4 = (host = "") => {
     return host.startsWith("172.") && secondOctet >= 16 && secondOctet <= 31
 }
 
-// sslip.io is a public wildcard DNS where "a.b.c.d.sslip.io" resolves to a.b.c.d,
-// so an IP hosted panel can be shared as a direct link with a real domain (chat
-// apps only linkify domains). Only a bare public IP is rewritten: localhost,
-// private ranges and every real domain — including a configured public URL — are
-// returned exactly as they came in, so no sslip.io name is ever added to them.
+// sslip.io is a public wildcard DNS where "a.b.c.d.sslip.io" resolves to a.b.c.d
 export const toShareableHost = (hostname = "") => {
     const host = String(hostname).trim().toLowerCase()
     if (!IPV4_HOST_REGEX.test(host) || isPrivateIpv4(host)) return host
     return `${host}.sslip.io`
 }
 
-// Base used for share links only (never for API calls):
-// 1. VITE_APP_URL / APP_PUBLIC_URL when a public domain is configured — used as
-//    is, the sslip.io mapping is skipped entirely.
-// 2. Otherwise the address the panel is opened on, with a public IP host mapped
-//    to its sslip.io name.
+// Base used for share links only:
+// VITE_APP_URL / APP_PUBLIC_URL when a public domain is configured — used as
 // The trailing slash is stripped so callers can always join with "/path".
 export const getShareBaseUrl = () => {
     const configured = (import.meta.env.VITE_APP_URL || APP_PUBLIC_URL || "").trim()
@@ -61,12 +56,11 @@ export const URLS = {
 
 
     // Backend Payment Initiation Endpoint
-    InitiatePayment : base_url + "v1/dollarTax/user/userPayment/initiatePayment",
-    PayGlocalKey : "cGxkb2xsYXJ0YXhmaWxlOmtJZC1zYnlYcnY2d2xuMlNob2kx",
-    PayGlocalAuth : "cGxkb2xsYXJ0YXg6NzZiMTBmZWYtNjczNS00ZGZjLThmNjMtMzY4YmRlYThmZGM0",
-    PayGlocalEndpoint : "/payglocal-api/gl/v1/payments/initiate/paycollect",
-    PayGlocalDirectEndpoint : "https://api.uat.payglocal.in/gl/v1/payments/initiate/paycollect",
-    PayGlocalCallbackUrl : "https://www.dollartaxfiler.com/office/Payments/payglocal_return",
+    // PayGlocalKey : "cGxkb2xsYXJ0YXhmaWxlOmtJZC1zYnlYcnY2d2xuMlNob2kx",
+    // PayGlocalAuth : "cGxkb2xsYXJ0YXg6NzZiMTBmZWYtNjczNS00ZGZjLThmNjMtMzY4YmRlYThmZGM0",
+    // PayGlocalEndpoint : "/payglocal-api/gl/v1/payments/initiate/paycollect",
+    // PayGlocalDirectEndpoint : "https://api.uat.payglocal.in/gl/v1/payments/initiate/paycollect",
+    // PayGlocalCallbackUrl : "https://www.dollartaxfiler.com/office/Payments/payglocal_return",
     
 
     Base_Url : base_url,
@@ -166,7 +160,9 @@ export const URLS = {
     DownloadTaxOrganizer : base_url + "v1/dollarTax/user/document/download/tax-organizer/",
 
     // PayGlocal Payment Gateway Configuration
-    GetPayment : base_url + "v1/dollarTax/user/userPayment/calculatePayment/",
-    UpdatePayment : base_url + "v1/dollarTax/user/userPayment/verifyAndUpdatePayment/",
+    PayGlocalCheckout : "https://api.uat.payglocal.in/gl/payflow-ui",
+    GetPayment : base_url + "v1/dollarTax/user/userPayment/calculatePayment",
+    InitiatePayment : base_url + "v1/dollarTax/user/userPayment/initiate",
+    UpdatePayment : base_url + "v1/dollarTax/user/userPayment/verifyAndUpdatePayment",
 
 }

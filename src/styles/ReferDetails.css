@@ -1,0 +1,132 @@
+/* Referrals Details - summary stat cards */
+.rd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 0 2rem;
+  margin-bottom: 1rem;
+  margin-top: 10px;
+}
+
+.rd-stat {
+  /* Accent colours are overridden per card variant below */
+  --rd-accent: #1d2347;
+  --rd-accent-soft: rgba(29, 35, 71, 0.08);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e6e9f2;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+/* Slim accent line across the top edge */
+.rd-stat::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rd-accent) 0%, rgba(255, 255, 255, 0) 85%);
+}
+
+/* Soft accent glow in the top-right corner */
+.rd-stat::after {
+  content: "";
+  position: absolute;
+  top: -48px;
+  right: -48px;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--rd-accent-soft) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+/* Keep card content above the decorative glow */
+.rd-stat > * {
+  position: relative;
+  z-index: 1;
+}
+
+.rd-stat:hover {
+  transform: translateY(-3px);
+  border-color: var(--rd-accent);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+.rd-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rd-stat-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.rd-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--rd-accent);
+  background: var(--rd-accent-soft);
+}
+
+.rd-stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.rd-stat--green {
+  --rd-accent: #059669;
+  --rd-accent-soft: rgba(5, 150, 105, 0.1);
+}
+
+.rd-stat--amber {
+  --rd-accent: #d97706;
+  --rd-accent-soft: rgba(217, 119, 6, 0.12);
+}
+
+.rd-stat--violet {
+  --rd-accent: #4f46e5;
+  --rd-accent-soft: rgba(79, 70, 229, 0.1);
+}
+
+@media (max-width: 1024px) {
+  .rd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .rd-stats {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+    padding: 0 1rem;
+  }
+
+  .rd-stat-value {
+    font-size: 1.4rem;
+  }
+}

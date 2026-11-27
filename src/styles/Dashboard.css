@@ -225,7 +225,7 @@
   text-decoration: none !important;
   transition: all 0.2s;
   position: relative;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   border-left: none;
@@ -237,41 +237,57 @@
   text-decoration: none !important;
 }
 
-/* ── Make Payment: attention-grabbing blink + vivid hover ── */
-@keyframes makePaymentPulse {
+/* ── Make Payment: attention-grabbing text blink + vivid hover ── */
+@keyframes makePaymentTextBlink {
   0%,
   100% {
-    background: rgba(251, 191, 36, 0.18);
-    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0);
+    color: #fde047 !important;
+    text-shadow: 0 0 10px rgba(253, 224, 71, 0.8), 0 0 20px rgba(253, 224, 71, 0.4);
+    opacity: 0;
   }
   50% {
-    background: rgba(251, 191, 36, 0.32);
-    box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.18);
+    color: #ffffff !important;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.6);
+    opacity: 0.50;
   }
 }
 
 .nav-item.make-payment-blink {
-  animation: makePaymentPulse 0.3s ease-in-out infinite;
-  color: #fcd34d !important;
-  font-weight: 700;
-  border-left: 3px solid #fbbf24 !important;
+  /* background: rgba(251, 191, 36, 0.1) !important; */
+  /* border-left: 3px solid #fbbf24 !important; */
   border-radius: 8px;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.nav-item.make-payment-blink span {
+  animation: makePaymentTextBlink 0.2s ease-in-out infinite;
+}
+
+.nav-item.make-payment-blink svg {
+  animation: makePaymentTextBlink 0.2s ease-in-out infinite;
 }
 
 .nav-item.make-payment-blink:hover {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  /* background: linear-gradient(135deg, #d8d330 0%, #d6c435 100%) !important; */
   color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45) !important;
-  animation: none;
+  /* box-shadow: 0 4px 16px rgba(210, 210, 32, 0.45) !important; */
   border-left: 3px solid #b45309 !important;
-  transform: translateX(2px);
-  transition: all 0.2s ease;
+  /* transform: translateX(2px); */
+  transition: all 0.12s ease;
+}
+
+.nav-item.make-payment-blink:hover span,
+.nav-item.make-payment-blink:hover svg {
+  animation: none !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
 }
 
 .nav-item.active {
   background: linear-gradient(135deg, #213ee4 0%, #272ccf 100%) !important;
   color: #ffffff !important;
-  font-weight: 600;
+  font-weight: 500;
   border-left: none;
   text-decoration: none !important;
 }
@@ -296,7 +312,7 @@
   color: rgba(255, 255, 255, 0.75);
   text-decoration: none !important;
   transition: all 0.2s;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -1054,8 +1070,8 @@
 }
 
 .form-group label {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: #1f2937;
   margin-bottom: 0.5rem;
   font-family: 'Poppins', sans-serif;
@@ -1105,9 +1121,9 @@
 .form-group .form-control:focus,
 .form-group .form-select:focus {
   outline: none;
-  border-color: #1D2347;
+  border-color: #1d3cee;
   box-shadow: 0 0 0 3px rgba(29, 35, 71, 0.1);
-  color: #1D2347 !important;
+  color: #1d3cee !important;
 }
 
 .form-group textarea.form-control {
@@ -1428,68 +1444,6 @@ select.form-control,
   background: linear-gradient(135deg, #262b5c 0%, #3a3e9e 100%);
 }
 
-.referral-summary-cards {
-  display: flex;
-  flex-wrap: wrap;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-  padding: 0 2rem;
-}
-
-.summary-wrapper {
-  padding: 0 2rem;
-  /* margin-bottom: 1.5rem; */
-}
-
-.summary-card-item {
-  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
-  /* padding: 1 1.5rem; */
-  border-radius: 8px;
-  border: 2px solid #e5e7eb;
-  text-align: center;
-  transition: all 0.3s;
-  padding: 10px 10px 10px 10px;
-  flex: 1;
-}
-
-.summary-card-item:hover {
-  border-color: #1D2347;
-  transform: translateY(-4px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-}
-
-/* Individual Colors */
-/* .summary-card-item:nth-child(1) {
-  background: #f0f7ff;
-  border-left-color: #3b82f6;
-}
-
-.summary-card-item:nth-child(2) {
-  background: #f0fdf4;
-  border-left-color: #1D2347;
-}
-
-.summary-card-item:nth-child(3) {
-  background: #fffbeb;
-  border-left-color: #f59e0b;
-} */
-
-.summary-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #6b7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.75rem;
-}
-
-.summary-value {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: #1f2937;
-}
-
 .btn-refer-your-friend {
   background: linear-gradient(135deg, #1D2347 0%, #2c2f7e 100%);
   color: white;
@@ -1558,6 +1512,71 @@ select.form-control,
 .data-table .no-data {
   text-align: center;
   color: #9ca3af;
+}
+
+/* Referral table pagination */
+.referral-table-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.referral-record-count {
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+.referral-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.referral-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 0.65rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: 'Poppins', sans-serif !important;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.referral-page-btn:hover:not(:disabled) {
+  border-color: #1D2347;
+  color: #1D2347;
+  background: #f3f4f6;
+}
+
+.referral-page-btn.active {
+  background: linear-gradient(135deg, #1D2347 0%, #2c2f7e 100%);
+  border-color: #1D2347;
+  color: #fff;
+}
+
+.referral-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.referral-page-ellipsis {
+  padding: 0 0.25rem;
+  color: #9ca3af;
+  font-size: 0.85rem;
 }
 
 .summary-section {
@@ -2119,7 +2138,7 @@ select.form-control,
 
 .react-datepicker-wrapper .form-control {
   width: 100%;
-  color: #4f46e5 !important;
+  /* color: #4f46e5 !important; */
   font-weight: 500;
 }
 
@@ -2205,10 +2224,6 @@ select.form-control,
   }
 
   .address-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .referral-summary-cards {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -2359,20 +2374,6 @@ select.form-control,
   .breadcrumb {
     padding: 0.75rem 1rem;
     font-size: 0.8rem;
-  }
-
-  /* Referral pages mobile */
-  .referral-summary-cards {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .summary-card-item {
-    padding: 1.25rem;
-  }
-
-  .summary-value {
-    font-size: 1.5rem;
   }
 
   /* Table responsive */

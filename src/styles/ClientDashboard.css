@@ -1012,7 +1012,8 @@
   width: 100%;
   max-width: 100%;
   padding: 0 0 40px 0;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  /* font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; */
+  font-family: 'Poppins', sans-serif;
   -webkit-font-smoothing: antialiased;
   box-sizing: border-box;
   color: #0F172A;
@@ -1206,11 +1207,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  /* margin-bottom: 10px; */
 }
 
 .cd-refer-stat {
-  display: flex;
+  display: inline-flexbox;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -1225,12 +1226,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-weight: 600;
 }
 
 .cd-bonus-label {
   font-size: 12px;
   font-weight: 700;
   color: #0F172A;
+  /* color: #7C3AED; */
   text-transform: uppercase;
   letter-spacing: 0.05em;
   line-height: 1.2;
@@ -1244,13 +1247,15 @@
   border-radius: 999px;
   background: #F5F3FF;
   border: 1px solid #E9E3FF;
-  color: #7C3AED;
+  /* color: #7C3AED; */
+  color: #0F172A;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.5;
   white-space: nowrap;
   flex-shrink: 0;
+  text-transform: uppercase;
 }
 
 /* Both referral figures share the same scale and the "Credit" chip colour;
@@ -1875,6 +1880,7 @@
 
 .cd-overview-head {
   margin-bottom: 16px;
+  padding-bottom: 30px;
 }
 
 .cd-overview-icon-title {
@@ -1908,6 +1914,7 @@
   color: #64748B;
   margin: 2px 0 0;
   font-weight: 400;
+  /* padding-bottom: 24px; */
 }
 
 /* Single unified content area — image + text (no nested cards) */
@@ -1921,7 +1928,7 @@
   line-height: 1.7;
   color: #1e293b;
   margin: 0;
-  font-weight: 500;
+  font-weight: 400;
   /* font-size: 14.5px; */
 }
 
@@ -1930,12 +1937,13 @@
   position: relative;
   border-radius: 10px;
   overflow: hidden;
-  background: #f8fafc;
+  background: #fff;
   height: 250px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 0;
+  /* padding-top: 24px; */
 }
 
 .cd-overview-banner-bg {

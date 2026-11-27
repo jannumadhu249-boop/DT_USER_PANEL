@@ -22,11 +22,11 @@ export const FILE_STATUS_MAP = {
   PF_P: { stage: 4, label: "Paper Filing Pending", shortLabel: "Filing" },
   EF_AA_I: { stage: 4, label: "E - Filed & Awaiting Acceptance - 1", shortLabel: "Filing" },
   EF_AA_II: { stage: 4, label: "E - Filed & Awaiting Acceptance - 2", shortLabel: "Filing" },
-  EF_REJ: { stage: 4, label: "E - Filed & Rejected", shortLabel: "Filing" },
+  EF_REJ: { stage: 4, label: "E - Filed & Awaiting Acceptance - 1", shortLabel: "Filing" },
   C_R: { stage: 4, label: "City Return", shortLabel: "Filing" },
   EFA_FC: { stage: 5, label: "E-Filing Accepted & Filing Complete", shortLabel: "Completed" },
-  PF_D: { stage: 5, label: "Paper Filing Done", shortLabel: "Completed" },
-  CANC: { stage: -1, label: "Cancelled", shortLabel: "Cancelled" },
+  PF_D: { stage: 5, label: "Paper Filing Done", shortLabel: "Inprogress" },
+  CANC: { stage: -1, label: "Cancelled", shortLabel: "Inprogress" },
 };
 
 // ── Journey progress states ──────────────────────────────────────────────
@@ -325,8 +325,8 @@ export const FILE_STATUS_PIPELINE = [
   { code: "EF_REJ", label: "E - Filed & Rejected" },
   { code: "C_R", label: "City Return" },
   { code: "EFA_FC", label: "E-Filing Accepted & Filing Complete" },
-  // { code: "PF_P", label: "Paper Filing Pending" },
-  // { code: "PF_D", label: "Paper Filing Done" },
+  { code: "PF_P", label: "Paper Filing Pending" },
+  { code: "PF_D", label: "Paper Filing Done" },
   { code: "CANC", label: "Cancelled" },
 ];
 
@@ -351,34 +351,34 @@ export const getStageProgressPercentage = (stage) => {
 // Calculate detailed progress including sub-stages within each main stage
 export const getDetailedStageProgress = (code) => {
   if (!code) return { stage: 0, subProgress: 0, overallProgress: 0 };
-  
+
   const pipelineIndex = getPipelineIndex(code);
   const statusInfo = FILE_STATUS_MAP[code];
-  
+
   if (!statusInfo) return { stage: 0, subProgress: 0, overallProgress: 0 };
-  
+
   const stage = statusInfo.stage;
-  
+
   // Get all statuses in this stage
   const statusesInStage = Object.entries(FILE_STATUS_MAP)
     .filter(([, meta]) => meta.stage === stage)
     .map(([statusCode]) => statusCode);
-  
+
   // Find position within the stage by looking at pipeline order
   const stageStatuses = FILE_STATUS_PIPELINE
     .filter(item => FILE_STATUS_MAP[item.code]?.stage === stage)
     .map(item => item.code);
-  
+
   const positionInStage = stageStatuses.indexOf(code);
   const totalInStage = stageStatuses.length;
-  
+
   // Calculate sub-progress within the stage (0 to 1)
   const subProgress = totalInStage > 0 ? positionInStage / totalInStage : 0;
-  
+
   // Calculate overall progress across all stages (0 to 6)
   // Stage represents the main milestone, subProgress adds granularity
   const overallProgress = stage + subProgress;
-  
+
   return {
     stage,
     subProgress,
@@ -426,16 +426,23 @@ const resolveStageState = (currentIndex, inProgressCode, completedCode) => {
  * Workflow boundaries (see FILE_STATUS_PIPELINE ordering):
  *   Tax Preparation → In Progress from Preparation-1, Completed from Payment Pending
  *   Client Review   → In Progress from Client Review, Completed from E-Filing Pending-1
- *   Return Filed    → In Progress from E-Filed & Awaiting Acceptance, Completed from City Return
- *   IRS Acceptance  → Completed from City Return onwards
+ *   Return Filed    → In Progress from E-Filed & Awaiting Acceptance (and Paper Filing Pending/Done), Completed from City Return
+ *   IRS Acceptance  → Completed from City Return onwards (Pending for Paper Filing Pending/Done)
  */
 export const getFilingStageProgress = (code) => {
-  const index = getWorkflowIndex(code);
+  const canonical = getCanonicalStatusCode(code) || String(code || "").toUpperCase().trim();
+  const index = getWorkflowIndex(canonical);
+  const isPaperFiling = canonical === "PF_P" || canonical === "PF_D";
+
   return {
     taxPreparation: resolveStageState(index, "PP_I", "PP_EF"),
     clientReview: resolveStageState(index, "CR_EF", "EFP_I"),
-    returnFiled: resolveStageState(index, "EF_AA_I", "C_R"),
-    irsAcceptance: resolveStageState(index, null, "C_R"),
+    returnFiled: isPaperFiling
+      ? PROGRESS_STATE.IN_PROGRESS
+      : resolveStageState(index, "EF_AA_I", "C_R"),
+    irsAcceptance: isPaperFiling
+      ? PROGRESS_STATE.PENDING
+      : resolveStageState(index, null, "C_R"),
   };
 };
 
@@ -518,6 +525,45 @@ export const resolveFileStatus = ({ header, dashboardData, user } = {}) => {
     fileStatusCode: canonicalCode || rawCode,
     fileStatusName: rawName,
   });
+
+  const normalizedRawCode = rawCode ? rawCode.toUpperCase().trim() : "";
+  const normalizedRawName = normalizeStatusKey(rawName);
+
+  const isRejected =
+    canonicalCode === "EF_REJ" ||
+    normalizedRawCode === "EF_REJ" ||
+    normalizedRawName.includes("rejected");
+
+  if (isRejected) {
+    const maskedLabel =
+      FILE_STATUS_MAP.EF_AA_I?.label || "E - Filed & Awaiting Acceptance - 1";
+    return {
+      code: "EF_REJ",
+      name: maskedLabel,
+      info: {
+        ...info,
+        label: maskedLabel,
+      },
+    };
+  }
+
+  const isCityReturn =
+    canonicalCode === "C_R" ||
+    normalizedRawCode === "C_R" ||
+    normalizedRawName.includes("city return");
+
+  if (isCityReturn) {
+    const maskedLabel =
+      FILE_STATUS_MAP.EFA_FC?.label || "E-Filing Accepted & Filing Complete";
+    return {
+      code: "C_R",
+      name: maskedLabel,
+      info: {
+        ...info,
+        label: maskedLabel,
+      },
+    };
+  }
 
   return {
     code: canonicalCode || info.code,

@@ -49,7 +49,25 @@ const Taxpayer = () => {
     zipcode: "",
   });
 
-  const isValidPhone = (phone) => /^\d{10}$/.test(phone.replace(/\D/g, "").slice(-10));
+  // Extract only the digits the user actually typed, dropping the fixed "+1" country code.
+  const phoneDigits = (value) => {
+    const raw = String(value || "");
+    const withoutCode = raw.startsWith("+1") ? raw.slice(2) : raw;
+    const digits = withoutCode.replace(/\D/g, "");
+    // A pasted value may still carry the country code, e.g. "15551234567".
+    const national = digits.length > 10 && digits.startsWith("1") ? digits.slice(1) : digits;
+    return national.slice(0, 10);
+  };
+
+  // Render the national digits as "+1(XXX)XXX-XXXX".
+  const formatPhone = (digits) => {
+    if (!digits) return "";
+    if (digits.length <= 3) return `+1(${digits}`;
+    if (digits.length <= 6) return `+1(${digits.slice(0, 3)})${digits.slice(3)}`;
+    return `+1(${digits.slice(0, 3)})${digits.slice(3, 6)}-${digits.slice(6)}`;
+  };
+
+  const isValidPhone = (digits) => /^\d{10}$/.test(digits);
   const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const alertTimeoutRef = useRef(null);
@@ -193,32 +211,16 @@ const Taxpayer = () => {
   };
 
   const handlePhoneChange = (e, fieldName) => {
-    const raw = e.target.value.replace(/\D/g, "");
-    const limited = raw.slice(0, 10);
-    let formatted = "";
-    if (limited.length === 0) {
-      formatted = "";
-    } else if (limited.length <= 3) {
-      formatted = `+1(${limited}`;
-    } else if (limited.length <= 6) {
-      formatted = `+1(${limited.slice(0, 3)})${limited.slice(3)}`;
-    } else {
-      formatted = `+1(${limited.slice(0, 3)})${limited.slice(3, 6)}-${limited.slice(6)}`;
-    }
+    // Parse the typed value without its "+1" prefix, otherwise that prefix digit
+    // is counted as user input and the field fills up with 1s.
+    const formatted = formatPhone(phoneDigits(e.target.value));
     setFormData((prev) => ({ ...prev, [fieldName]: formatted }));
     if (error) setError("");
     if (successMsg) setSuccessMsg("");
   };
 
 
-  const normalisePhone = (raw) => {
-    if (!raw) return "";
-    const digits = raw.replace(/\D/g, "").slice(-10);
-    if (digits.length === 0) return "";
-    if (digits.length <= 3) return `+1(${digits}`;
-    if (digits.length <= 6) return `+1(${digits.slice(0, 3)})${digits.slice(3)}`;
-    return `+1(${digits.slice(0, 3)})${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
+  const normalisePhone = (raw) => formatPhone(phoneDigits(raw));
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -267,8 +269,8 @@ const Taxpayer = () => {
       return false;
     }
 
-    const phone = formData.contact_number.replace(/\D/g, "");
-    const altPhone = formData.alternate_number.replace(/\D/g, "");
+    const phone = phoneDigits(formData.contact_number);
+    const altPhone = phoneDigits(formData.alternate_number);
     const email = formData.email.trim();
     const altEmail = formData.alternate_email.trim();
 

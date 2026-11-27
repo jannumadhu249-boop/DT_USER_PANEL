@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
-import { Users, Loader2 } from "lucide-react";
+import { Users, Gift, Wallet, CircleCheckBig, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import "../styles/Dashboard.css";
+import "../styles/ReferDetails.css";
 import { URLS } from "../url";
 
 // Helper to get token
@@ -16,12 +17,15 @@ const getAuthToken = () => {
   return token;
 };
 
+
+const EMPTY_SUMMARY = { total: 0, paid: 0, balance: 0, available_referral_credit: 0 };
+
 const ReferDetails = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const navigate = useNavigate();
 
   const [referrals, setReferrals] = useState([]);
-  const [summary, setSummary] = useState({ total: 0, paid: 0, balance: 0 });
+  const [summary, setSummary] = useState(EMPTY_SUMMARY);
   const [pagination, setPagination] = useState({ currentPage: 1, limit: 10, totalRecords: 0, totalPages: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -34,7 +38,7 @@ const ReferDetails = () => {
     setLoading(true);
     setError('');
     try {
-      const token = getAuthToken(); // inline, no import
+      const token = getAuthToken();
       const url = `${URLS.GetReferrals}?page=${page}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ''}`;
       const response = await fetch(url, {
         method: 'POST',
@@ -52,7 +56,7 @@ const ReferDetails = () => {
       const result = await response.json();
       if (result.success) {
         setReferrals(result.data || []);
-        setSummary(result.summary || { total: 0, paid: 0, balance: 0 });
+        setSummary(result.summary || EMPTY_SUMMARY);
         setPagination(result.pagination || { currentPage: 1, limit: 10, totalRecords: 0, totalPages: 0 });
       } else {
         setError(result.message || 'Failed to fetch referrals.');
@@ -87,6 +91,38 @@ const ReferDetails = () => {
     return '—';
   };
 
+  // Summary amounts can arrive as numbers or numeric strings
+  const formatAmount = (value) => `$${Number(value ?? 0).toFixed(2)}`;
+
+  // Pagination values come from the API response; keep safe fallbacks for missing fields
+  const currentPage = pagination.currentPage || 1;
+  const limit = pagination.limit || 10;
+  const totalRecords = pagination.totalRecords || (currentPage - 1) * limit + referrals.length;
+  const totalPages = pagination.totalPages || (totalRecords > 0 ? Math.ceil(totalRecords / limit) : 0);
+  const startRecord = totalRecords === 0 ? 0 : (currentPage - 1) * limit + 1;
+  const endRecord = Math.min(currentPage * limit, totalRecords);
+
+  const handlePageChange = (page) => {
+    if (loading) return;
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    fetchReferrals(page, limit);
+  };
+
+  // Build the page button list, collapsing long ranges with ellipses
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages = [1];
+    if (currentPage > 3) pages.push('start-ellipsis');
+    for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+      pages.push(p);
+    }
+    if (currentPage < totalPages - 2) pages.push('end-ellipsis');
+    pages.push(totalPages);
+    return pages;
+  };
+
   // Sidebar responsiveness
   useEffect(() => {
     const handleResize = () => {
@@ -112,21 +148,43 @@ const ReferDetails = () => {
         </div>
 
         {/* Summary Cards */}
-        <div className="summary-wrapper">
-        <div className="referral-summary-cards">
-          <div className="summary-card-item">
-            <div className="summary-label">TOTAL</div>
-            <div className="summary-value">${(summary.total || 0).toFixed(2)}</div>
+        <div className="rd-stats">
+          <div className="rd-stat">
+            <div className="rd-stat-top">
+              <span className="rd-stat-label">Total</span>
+              <span className="rd-stat-icon">
+                <Users size={18} />
+              </span>
+            </div>
+            <div className="rd-stat-value">{formatAmount(summary.total)}</div>
           </div>
-          <div className="summary-card-item">
-            <div className="summary-label">PAID</div>
-            <div className="summary-value">${(summary.paid || 0).toFixed(2)}</div>
+          <div className="rd-stat rd-stat--green">
+            <div className="rd-stat-top">
+              <span className="rd-stat-label">Paid</span>
+              <span className="rd-stat-icon">
+                <CircleCheckBig size={18} />
+              </span>
+            </div>
+            <div className="rd-stat-value">{formatAmount(summary.paid)}</div>
           </div>
-          <div className="summary-card-item">
-            <div className="summary-label">Referral Bonus</div>
-            <div className="summary-value">${(summary.balance || 0).toFixed(2)}</div>
+          <div className="rd-stat rd-stat--amber">
+            <div className="rd-stat-top">
+              <span className="rd-stat-label">Referral Bonus</span>
+              <span className="rd-stat-icon">
+                <Gift size={18} />
+              </span>
+            </div>
+            <div className="rd-stat-value">{formatAmount(summary.balance)}</div>
           </div>
-        </div>
+          <div className="rd-stat rd-stat--violet">
+            <div className="rd-stat-top">
+              <span className="rd-stat-label">Referral Credit</span>
+              <span className="rd-stat-icon">
+                <Wallet size={18} />
+              </span>
+            </div>
+            <div className="rd-stat-value">{formatAmount(summary.available_referral_credit)}</div>
+          </div>
         </div>
 
         {/* Content */}
@@ -166,8 +224,8 @@ const ReferDetails = () => {
                     <tbody>
                       {referrals.length > 0 ? (
                         referrals.map((ref, index) => (
-                          <tr key={ref._id || index}>
-                            <td>{index + 1}</td>
+                          <tr key={ref.friend_id || ref._id || index}>
+                            <td>{(currentPage - 1) * limit + index + 1}</td>
                             <td>{ref.friend_name || '—'}</td>
                             <td>{ref.friend_email || '—'}</td>
                             <td>{getYearName(ref.year_id || ref.year)}</td>
@@ -194,6 +252,52 @@ const ReferDetails = () => {
                   </table>
                 )}
               </div>
+
+              {/* Pagination Controls */}
+              {!loading && !error && totalRecords > 0 && (
+                <div className="referral-table-footer">
+                  <div className="referral-record-count">
+                    Showing {startRecord}–{endRecord} of {totalRecords} records
+                  </div>
+                  {totalPages > 1 && (
+                    <div className="referral-pagination">
+                      <button
+                        type="button"
+                        className="referral-page-btn"
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage <= 1}
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Prev</span>
+                      </button>
+                      {getPageNumbers().map((page) =>
+                        typeof page === 'number' ? (
+                          <button
+                            key={page}
+                            type="button"
+                            className={`referral-page-btn${page === currentPage ? ' active' : ''}`}
+                            onClick={() => handlePageChange(page)}
+                            aria-current={page === currentPage ? 'page' : undefined}
+                          >
+                            {page}
+                          </button>
+                        ) : (
+                          <span key={page} className="referral-page-ellipsis">…</span>
+                        )
+                      )}
+                      <button
+                        type="button"
+                        className="referral-page-btn"
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage >= totalPages}
+                      >
+                        <span>Next</span>
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
