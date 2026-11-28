@@ -5,15 +5,11 @@ import Header from "./Header";
 import Footer from "./Footer";
 import { CheckCircle2, Download, Sparkles } from "lucide-react";
 import { getStoredUser } from "../utils/user";
+import { getAuthToken, getMemberIdFromToken, readPaymentReceipt } from "../utils/paymentReceipt";
 import { URLS } from "../url";
 import "../styles/Dashboard.css";
 import "../styles/MakePayment.css";
 
-
-const RECEIPT_STORAGE_KEY = "dt_payment_receipt";
-
-const getAuthToken = () =>
-  localStorage.getItem("token") || sessionStorage.getItem("token") || "";
 
 // Profile identity shown on the receipt: both the client name and the file
 // number come from getMemberProfile. The dashboard header is only a file
@@ -53,14 +49,9 @@ const fetchProfileIdentity = async () => {
   return { clientName: "", fileNumber: "" };
 };
 
-const readStoredReceipt = () => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RECEIPT_STORAGE_KEY) || "null");
-    return saved?.receipt || null;
-  } catch {
-    return null;
-  }
-};
+// Receipt written by the checkout return trip (verifyAndUpdatePayment
+// confirmation) and read back so a refresh never loses it.
+const readStoredReceipt = () => readPaymentReceipt(getMemberIdFromToken());
 
 const formatMoney = (value, currencyCode = "USD") => {
   const amount = Number(value);
@@ -90,7 +81,10 @@ const formatDateTime = (value) => {
 // plus the file number that identifies the tax file.
 const buildReceiptRows = (receipt, fileNumber) => [
   { label: "File Number", value: fileNumber || "—" },
-  { label: "Transaction ID", value: receipt.transactionId || "—" },
+  {
+    label: "Transaction ID",
+    value: receipt.transactionId || receipt.payglocalGid || receipt.paymentId || "—",
+  },
   {
     label: "Paid Amount",
     value: formatMoney(receipt.paidAmount ?? receipt.amount, receipt.currency),

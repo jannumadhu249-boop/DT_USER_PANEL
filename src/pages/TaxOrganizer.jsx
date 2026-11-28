@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
@@ -12,56 +12,52 @@ import {
 } from "../utils/documentDownload";
 import "../styles/Dashboard.css";
 
+const TAX_ORGANIZER_PARAGRAPHS = [
+  "Did you miss our phone call regarding to tax notes? Don't worry, fill out your tax organizer while you sip your coffee. You will receive tax estimates based on the information provided in the tax organizer.",
+];
+
 const TaxOrganizer = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState(null);
-  const [user, setUser] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedUser = getStoredUser();
-    if (!storedUser) {
+    if (!getStoredUser()) {
       navigate("/login");
       return;
     }
-    setUser(storedUser);
 
-    const handleResize = () => {
-      if (window.innerWidth <= 768) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
-    };
+    // Responsive sidebar
+    const handleResize = () => setSidebarOpen(window.innerWidth > 768);
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, [navigate]);
 
   const handleDownload = async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
     setDownloading(true);
     setError(null);
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        navigate("/login");
-        return;
-      }
-
       // Shared Tax Organizer template uploaded by admin for all members — use document_id
       const { documentId, fileName } = await getLatestSharedDocument(
         URLS.GetTaxOrganizerDocuments,
         token
       );
+      const fileNo = getStoredUser()?.file_no || "document";
 
       await downloadSharedDocument({
         downloadBaseUrl: URLS.DownloadTaxOrganizer,
         documentId,
         token,
-        fallbackFileName:
-          fileName || `Tax_Organizer_${user?.file_no || "document"}.pdf`,
+        fallbackFileName: fileName || `Tax_Organizer_${fileNo}.pdf`,
       });
     } catch (err) {
       console.error("Download error:", err);
@@ -77,7 +73,7 @@ const TaxOrganizer = () => {
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
       <main className="main-content">
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
-    
+
         {/* Breadcrumb */}
         <div className="breadcrumb">
           <a href="/dashboard">Home</a>
@@ -91,9 +87,11 @@ const TaxOrganizer = () => {
             <h3 className="form-title">Tax Organizer</h3>
 
             <div className="tax-organizer-content">
-              <p className="tax-organizer-text">
-                Did you miss our phone call regarding to tax notes? Don't worry, fill out your tax organizer while you sip your coffee. You will receive tax estimates based on the information provided in the tax organizer.
-              </p>
+              {TAX_ORGANIZER_PARAGRAPHS.map((text) => (
+                <p className="tax-organizer-text" key={text}>
+                  {text}
+                </p>
+              ))}
 
               {error && (
                 <div className="alert alert-danger d-flex align-items-center gap-2 mb-3" style={{ fontSize: "0.9rem", borderRadius: "8px" }}>

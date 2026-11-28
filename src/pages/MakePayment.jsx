@@ -16,95 +16,42 @@ import {
 } from "lucide-react";
 import { getStoredUser } from "../utils/user";
 import { URLS } from "../url";
+import {
+  clearPaymentOutcome,
+  clearPaymentSnapshot,
+  clearPendingPayment,
+  getAuthToken,
+  getMemberIdFromToken,
+  isInProgressStatus,
+  isSuccessStatus,
+  isTrustedReceipt,
+  normalizeStatus,
+  readPaymentOutcome,
+  readPaymentReceipt,
+  readPaymentSnapshot,
+  readPendingPayment,
+  savePaymentOutcome,
+  savePaymentReceipt,
+  savePaymentSnapshot,
+  savePendingPayment,
+  toReceipt,
+} from "../utils/paymentReceipt";
 import "../styles/Dashboard.css";
 import "../styles/MakePayment.css";
 
-// Storage keys used by the PayGlocal round trip
-const PENDING_PAYMENT_KEY = "pending_payment";
-const PAYMENT_SNAPSHOT_KEY = "dt_payment_snapshot";
-const PAYMENT_OUTCOME_KEY = "dt_payment_outcome";
-const PAYMENT_RECEIPT_KEY = "dt_payment_receipt";
+// The pending checkout, snapshot, outcome and receipt keys with their readers
+// live in ../utils/paymentReceipt, shared with PaymentInProgress.
 
-// Auth token created at login; both storages are used across the panel
-const getAuthToken = () =>
-  localStorage.getItem("token") || sessionStorage.getItem("token") || "";
+// A checkout recorded this recently means the customer may have just returned
+// from the gateway, even when the callback forwards here without parameters.
+const PENDING_RETURN_WINDOW_MS = 60 * 60 * 1000;
 
-// member_id is signed into the login JWT
-const getMemberIdFromToken = (token = getAuthToken()) => {
-  try {
-    if (!token) return "";
-    const base64Url = token.split(".")[1];
-    if (!base64Url) return "";
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    const parsed = JSON.parse(jsonPayload);
-    return parsed.member_id || parsed.id || parsed.userId || "";
-  } catch {
-    return "";
-  }
-};
+// verifyAndUpdatePayment can report the payment as still processing right after
+// checkout; the return handler keeps asking until the status is final.
+const VERIFY_POLL_ATTEMPTS = 4;
+const VERIFY_POLL_DELAY_MS = 3000;
 
-const readPendingPayment = () => {
-  try {
-    const raw =
-      localStorage.getItem(PENDING_PAYMENT_KEY) || sessionStorage.getItem(PENDING_PAYMENT_KEY);
-    const pending = JSON.parse(raw || "null");
-    return pending && typeof pending === "object" ? pending : null;
-  } catch {
-    return null;
-  }
-};
-
-const savePendingPayment = (context) => {
-  try {
-    const serialized = JSON.stringify(context);
-    localStorage.setItem(PENDING_PAYMENT_KEY, serialized);
-    sessionStorage.setItem(PENDING_PAYMENT_KEY, serialized);
-  } catch {
-  }
-};
-
-const clearPendingPayment = () => {
-  try {
-    localStorage.removeItem(PENDING_PAYMENT_KEY);
-    sessionStorage.removeItem(PENDING_PAYMENT_KEY);
-  } catch {
-  }
-};
-
-// Last confirmed calculatePayment payload
-const readPaymentSnapshot = (memberId = "") => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PAYMENT_SNAPSHOT_KEY) || "null");
-    if (!saved || !saved.details) return null;
-    if (memberId && saved.memberId && saved.memberId !== memberId) return null;
-    return saved.details;
-  } catch {
-    return null;
-  }
-};
-
-const savePaymentSnapshot = (details) => {
-  try {
-    localStorage.setItem(
-      PAYMENT_SNAPSHOT_KEY,
-      JSON.stringify({ memberId: details?.member_id || "", details, savedAt: Date.now() })
-    );
-  } catch {
-  }
-};
-
-const clearPaymentSnapshot = () => {
-  try {
-    localStorage.removeItem(PAYMENT_SNAPSHOT_KEY);
-  } catch {
-  }
-};
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Clears PayGlocal return parameters so a refresh does not verify again.
 const clearReturnQuery = () => {
@@ -115,16 +62,6 @@ const clearReturnQuery = () => {
     `${window.location.pathname}${window.location.hash}`
   );
 };
-
-// Gateway status is only used to recognise a completed payment. Every other
-// outcome is displayed with the status returned by the backend.
-const SUCCESS_STATUSES = ["SUCCESS", "SUCCESSFUL", "COMPLETED", "PAID"];
-
-const normalizeStatus = (value = "") =>
-  String(value || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
-
-const isSuccessStatus = (status) =>
-  SUCCESS_STATUSES.includes(normalizeStatus(status));
 
 // Amounts always follow the currency reported by calculatePayment.
 const formatMoney = (value, currencyCode = "USD") => {
@@ -153,86 +90,6 @@ const formatDateValue = (value) => {
 
 const formatNow = () => formatDateValue(new Date());
 
-// Receipt shown on the completed step. Every value comes from the
-// verifyAndUpdatePayment response of a SUCCESS payment; the camelCase keys are
-// read too so a receipt restored from storage keeps the same shape.
-const toReceipt = (source = {}, fallback = {}) => {
-  const toAmount = (value, fallbackValue = 0) => {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-    const fallbackParsed = Number(fallbackValue);
-    return Number.isFinite(fallbackParsed) ? fallbackParsed : 0;
-  };
-
-  return {
-    paymentId: String(source.payment_id ?? source.paymentId ?? ""),
-    transactionId: String(source.transaction_id ?? source.transactionId ?? ""),
-    payglocalGid: String(source.payglocal_gid ?? source.payglocalGid ?? fallback.gid ?? ""),
-    paidAmount: toAmount(source.paid_amount ?? source.paidAmount ?? source.amount, fallback.amount),
-    referralBonusUsed: toAmount(source.referral_bonus_used ?? source.referralBonusUsed, 0),
-    referralCreditUsed: toAmount(source.referral_credit_used ?? source.referralCreditUsed, 0),
-    payableAmount: toAmount(source.payable_amount ?? source.payableAmount, 0),
-    totalSettledAmount: toAmount(source.total_settled_amount ?? source.totalSettledAmount, 0),
-    currency: String(source.currency || fallback.currency || "USD").toUpperCase(),
-    paymentStatus: normalizeStatus(source.payment_status ?? source.paymentStatus) || "SUCCESS",
-    paidAt: source.paid_at ?? source.paidAt ?? fallback.paidAt ?? "",
-  };
-};
-
-// Last outcome returned by verifyAndUpdatePayment. A refresh restores this view
-// instead of silently showing an empty payment form.
-const readPaymentOutcome = (memberId = "") => {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(PAYMENT_OUTCOME_KEY) || "null");
-    if (!saved || !saved.outcome) return null;
-    if (memberId && saved.memberId && saved.memberId !== memberId) return null;
-    return saved.outcome;
-  } catch {
-    return null;
-  }
-};
-
-const savePaymentOutcome = (outcome) => {
-  try {
-    sessionStorage.setItem(
-      PAYMENT_OUTCOME_KEY,
-      JSON.stringify({ memberId: getMemberIdFromToken(), outcome })
-    );
-  } catch {
-  }
-};
-
-const clearPaymentOutcome = () => {
-  try {
-    sessionStorage.removeItem(PAYMENT_OUTCOME_KEY);
-  } catch {
-  }
-};
-
-// Receipt of the last backend-confirmed payment, used to restore the receipt
-// fields after a refresh (the receipt is only shown when the backend still
-// reports a successful payment_status).
-const readPaymentReceipt = (memberId = "") => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PAYMENT_RECEIPT_KEY) || "null");
-    if (!saved || !saved.receipt) return null;
-    if (memberId && saved.memberId && saved.memberId !== memberId) return null;
-    return saved.receipt;
-  } catch {
-    return null;
-  }
-};
-
-const savePaymentReceipt = (receipt) => {
-  try {
-    localStorage.setItem(
-      PAYMENT_RECEIPT_KEY,
-      JSON.stringify({ memberId: receipt?.memberId || getMemberIdFromToken(), receipt })
-    );
-  } catch {
-  }
-};
-
 const PAYMENT_NOT_CONFIRMED_MESSAGE =
   "The payment gateway did not report this payment as successful. Only a status confirmed as successful by the server completes the payment.";
 
@@ -254,18 +111,8 @@ const PaymentOutcomeCard = ({ outcome, notice, onBack, onRetry }) => (
     <div className="mp-receipt-box">
       <div className="mp-receipt-row">
         <span className="mp-receipt-label">Transaction ID</span>
-        <span className="mp-receipt-value">{outcome.gid || "—"}</span>
+        <span className="mp-receipt-value">{outcome.transactionId || "—"}</span>
       </div>
-      <div className="mp-receipt-row">
-        <span className="mp-receipt-label">Merchant Transaction ID</span>
-        <span className="mp-receipt-value">{outcome.merchantTxnId || "—"}</span>
-      </div>
-      {outcome.paymentId && (
-        <div className="mp-receipt-row">
-          <span className="mp-receipt-label">Payment ID</span>
-          <span className="mp-receipt-value">{outcome.paymentId}</span>
-        </div>
-      )}
       <div className="mp-receipt-row">
         <span className="mp-receipt-label">Amount</span>
         <span className="mp-receipt-value">
@@ -342,6 +189,41 @@ const MakePayment = () => {
   const paymentDetailsLoadingRef = useRef(false);
   const navigate = useNavigate();
 
+  // A receipt the backend already confirmed is applied to the page state. Every
+  // restore path (backend status, 409 lock, or a calculatePayment that has not
+  // caught up yet) funnels through here so the receipt step always looks the same.
+  const applyConfirmedReceipt = (receipt, details = null) => {
+    if (!receipt) return false;
+
+    setPaymentReceipt(receipt);
+    setPaymentOutcome(null);
+    clearPaymentOutcome();
+    setActiveStep(2);
+    setPaymentError(null);
+    setFileStatusObj((prev) => (prev ? { ...prev, name: "Payment Completed" } : prev));
+
+    const transactionRef =
+      receipt.transactionId || receipt.payglocalGid || details?.gid || details?.payment_id || "";
+    if (transactionRef) setTransactionId(String(transactionRef));
+
+    const amount = Number(receipt.paidAmount);
+    if (Number.isFinite(amount) && amount > 0) setPaidAmount(amount);
+
+    const date = formatDateValue(receipt.paidAt);
+    if (date) setPaidDate(date);
+
+    return true;
+  };
+
+  // Receipt of a payment verifyAndUpdatePayment already confirmed. calculatePayment
+  // can lag behind the return trip (or answer 409 while the transaction settles),
+  // so a recent confirmed receipt still completes the page.
+  const readTrustedReceipt = (memberId, details = null) => {
+    const stored = readPaymentReceipt(memberId);
+    if (!isTrustedReceipt(stored, { paymentId: details?.payment_id })) return null;
+    return toReceipt(stored);
+  };
+
   // calculatePayment----------
   const fetchPaymentDetails = async () => {
     const token = getAuthToken();
@@ -367,15 +249,33 @@ const MakePayment = () => {
 
       const response = await res.json().catch(() => null);
 
-      // 409: the member already has an open PayGlocal transaction
+      // 409: the member already has an open PayGlocal transaction. When the
+      // return trip already confirmed the payment, the receipt is shown instead
+      // of the payment form.
       if (res.status === 409) {
-        const snapshot = readPaymentSnapshot(getMemberIdFromToken(token));
+        const memberId = getMemberIdFromToken(token);
+        const snapshot = readPaymentSnapshot(memberId);
         if (snapshot) setPaymentDetails(snapshot);
+
+        const confirmedReceipt = readTrustedReceipt(memberId, snapshot);
+        if (confirmedReceipt) {
+          applyConfirmedReceipt(confirmedReceipt, snapshot);
+          return snapshot;
+        }
+
         setPaymentError(response?.message || "A previous payment is already in progress.");
         return null;
       }
 
       if (!res.ok || !response?.success || !response?.data) {
+        // A receipt confirmed on the return trip is still shown when the payment
+        // sheet itself cannot be loaded.
+        const confirmedReceipt = readTrustedReceipt(getMemberIdFromToken(token));
+        if (confirmedReceipt) {
+          applyConfirmedReceipt(confirmedReceipt);
+          return null;
+        }
+
         setPaymentError(
           response?.message || `Unable to load your payment details (HTTP ${res.status}).`
         );
@@ -390,57 +290,64 @@ const MakePayment = () => {
       // A completed payment is restored from the backend status, never from
       // the URL, so a refresh after checkout shows the confirmed receipt.
       const backendStatus = normalizeStatus(details?.payment_status);
-      if (isSuccessStatus(backendStatus)) {
-        const storedReceipt = readPaymentReceipt(getMemberIdFromToken(token));
-        const receiptMatches =
-          Boolean(storedReceipt) &&
-          (!details?.payment_id ||
-            !storedReceipt.paymentId ||
-            String(details.payment_id) === String(storedReceipt.paymentId));
+      const memberId = getMemberIdFromToken(token);
 
+      if (isSuccessStatus(backendStatus)) {
         // The stored receipt holds the verifyAndUpdatePayment fields, so a
         // refresh keeps every receipt line exactly as the server returned it.
-        const restoredReceipt = receiptMatches ? toReceipt(storedReceipt) : null;
-        if (restoredReceipt) setPaymentReceipt(restoredReceipt);
+        const restoredReceipt = readTrustedReceipt(memberId, details);
 
-        clearPaymentOutcome();
-        setPaymentOutcome(null);
-        setActiveStep(2);
-        setFileStatusObj((prev) => (prev ? { ...prev, name: "Payment Completed" } : prev));
+        if (restoredReceipt) {
+          // calculatePayment wins for the identifiers it reports itself.
+          const confirmedAmount = Number(
+            details?.paid_amount ?? details?.amount_paid ?? restoredReceipt.paidAmount
+          );
 
-        const transactionRef =
-          details?.transaction_id ||
-          restoredReceipt?.transactionId ||
-          details?.gid ||
-          details?.payment_id ||
-          "";
-        if (transactionRef) setTransactionId(String(transactionRef));
-
-        const confirmedAmount = Number(
-          details?.paid_amount ??
-            details?.amount_paid ??
-            restoredReceipt?.paidAmount ??
-            details?.total_amount_due ??
-            0
-        );
-        if (Number.isFinite(confirmedAmount) && confirmedAmount > 0) {
-          setPaidAmount(confirmedAmount);
+          applyConfirmedReceipt(
+            {
+              ...restoredReceipt,
+              transactionId: details?.transaction_id || restoredReceipt.transactionId,
+              paidAmount: Number.isFinite(confirmedAmount)
+                ? confirmedAmount
+                : restoredReceipt.paidAmount,
+              paidAt:
+                details?.paid_at || details?.payment_date || restoredReceipt.paidAt,
+            },
+            details
+          );
+        } else {
+          // No stored receipt: the status still completes the step and the
+          // receipt reads the fields calculatePayment reports.
+          applyConfirmedReceipt(
+            toReceipt(details, {
+              amount: details?.total_amount_due,
+              currency: details?.currency,
+              paidAt: details?.paid_at || details?.payment_date || new Date().toISOString(),
+            }),
+            details
+          );
         }
-
-        const confirmedDate = formatDateValue(
-          details?.paid_at ||
-            details?.payment_date ||
-            details?.transaction_date ||
-            restoredReceipt?.paidAt ||
-            ""
-        );
-        if (confirmedDate) setPaidDate(confirmedDate);
+      } else {
+        // calculatePayment has not caught up with the payment yet (or still
+        // reports it as processing). A receipt the backend already confirmed is
+        // the source of truth, so it is shown instead of a payable amount that
+        // is about to disappear.
+        const confirmedReceipt = readTrustedReceipt(memberId, details);
+        if (confirmedReceipt) applyConfirmedReceipt(confirmedReceipt, details);
       }
 
       setPaymentError(null);
       return details;
     } catch (err) {
       console.error("calculatePayment request failed:", err);
+
+      // A confirmed receipt from the return trip outranks a failed lookup.
+      const confirmedReceipt = readTrustedReceipt(getMemberIdFromToken());
+      if (confirmedReceipt) {
+        applyConfirmedReceipt(confirmedReceipt);
+        return null;
+      }
+
       setPaymentError("Unable to reach the payment service. Please check your connection and retry.");
       return null;
     } finally {
@@ -520,9 +427,13 @@ const MakePayment = () => {
     setUser(storedUser);
 
     // Restore the last handled gateway outcome so a refresh keeps showing the
-    // real payment status instead of an empty payment form.
+    // real payment status instead of an empty payment form. A receipt the backend
+    // already confirmed outranks an older outcome and is restored from
+    // calculatePayment instead.
     const storedOutcome = readPaymentOutcome(getMemberIdFromToken());
-    if (storedOutcome) setPaymentOutcome(storedOutcome);
+    if (storedOutcome && !readTrustedReceipt(getMemberIdFromToken())) {
+      setPaymentOutcome(storedOutcome);
+    }
 
     fetchStatus();
 
@@ -768,17 +679,12 @@ const MakePayment = () => {
 
       clearPendingPayment();
       clearPaymentSnapshot();
-      clearPaymentOutcome();
 
-      setPaymentReceipt(receipt);
-      savePaymentReceipt({ memberId: getMemberIdFromToken(), ...receipt });
-      setPaymentOutcome(null);
-      setPaymentError(null);
-      setActiveStep(2);
-      setTransactionId(receipt.transactionId || receipt.payglocalGid);
-      setPaidAmount(receipt.paidAmount);
+      // Stored first so a refresh or the Make Payment page restores the exact
+      // fields the server returned.
+      savePaymentReceipt(receipt);
+      applyConfirmedReceipt(receipt);
       setPaidDate(formatDateValue(receipt.paidAt) || formatNow());
-      setFileStatusObj((prev) => (prev ? { ...prev, name: "Payment Completed" } : prev));
       setPaymentDetails((prev) =>
         prev
           ? {
@@ -809,6 +715,14 @@ const MakePayment = () => {
       const refreshedDetails = await fetchPaymentDetails();
       // A concurrent backend confirmation wins: the receipt is already restored.
       if (isSuccessStatus(refreshedDetails?.payment_status)) return;
+
+      // So does a receipt the return trip already confirmed; the status view must
+      // not replace it.
+      const confirmedReceipt = readTrustedReceipt(getMemberIdFromToken(), refreshedDetails);
+      if (confirmedReceipt) {
+        applyConfirmedReceipt(confirmedReceipt, refreshedDetails);
+        return;
+      }
 
       const eligibilitySource =
         refreshedDetails || readPaymentSnapshot(getMemberIdFromToken()) || paymentDetails;
@@ -847,16 +761,24 @@ const MakePayment = () => {
     setPaymentError(null);
     setActiveStep(1);
     setIsVerifying(false);
-    verificationRef.current = false;
-    verificationKeyRef.current = "";
+
+    // The gateway return was already handled here. Keeping the verification
+    // flagged stops the return handler from re-running after the payment sheet
+    // reloads (a fresh pending checkout is still within the return window) and
+    // replacing the form with the same outcome card again. Starting a new
+    // checkout resets this flag in handlePayGlocalPayment.
+    verificationRef.current = true;
+
     navigate("/dashboard/make-payment", { replace: true });
     fetchPaymentDetails();
   };
 
   // Return handler: runs after PayGlocal sends the customer back.
-  // Verification only starts on a real return: gateway params in the URL, or a
-  // bfcache restore (pageshow bumps returnCheckTick). A leftover pending
-  // record from an older visit must not verify anything by itself.
+  // Verification starts on a real return: gateway params in the URL, a bfcache
+  // restore (pageshow bumps returnCheckTick), or a checkout recorded by
+  // initiatePayment shortly before — the merchant callback forwards to this
+  // route and can drop the gateway parameters. An older pending record must not
+  // verify anything by itself.
   useEffect(() => {
     if (verificationRef.current) return;
 
@@ -872,11 +794,22 @@ const MakePayment = () => {
       urlParams.get("status") || urlParams.get("payment_status") || ""
     );
 
+    const pendingObj = readPendingPayment();
+    const pendingIsFresh =
+      Boolean(pendingObj) &&
+      Number(pendingObj.timestamp) > 0 &&
+      Date.now() - Number(pendingObj.timestamp) < PENDING_RETURN_WINDOW_MS;
+
     const hasReturnSignal =
-      Boolean(queryGid || queryTxnId || queryStatus) || returnCheckTick > 0;
+      Boolean(queryGid || queryTxnId || queryStatus) ||
+      returnCheckTick > 0 ||
+      pendingIsFresh;
     if (!hasReturnSignal) return;
 
-    const pendingObj = readPendingPayment();
+    // The return trip already confirmed this payment, so nothing is left to
+    // verify and the stored receipt stays on screen.
+    if (readTrustedReceipt(getMemberIdFromToken())) return;
+
     const gid = queryGid || pendingObj?.gid || "";
     const merchantTxnId = queryTxnId || pendingObj?.merchantTxnId || "";
     const returnKey = `${gid}|${merchantTxnId}|${queryStatus}`;
@@ -901,9 +834,10 @@ const MakePayment = () => {
       currency: pendingObj?.currency || paymentDetails?.currency || "USD",
     };
 
-    // Missing transaction reference: verifyAndUpdatePayment requires a gid, so
-    // only the status reported back by the gateway can be shown.
-    if (!gid) {
+    // Nothing but the gateway status can be shown when no checkout was recorded
+    // and the return carried no transaction reference. The verification body is
+    // empty, so the backend resolves the checkout from the Bearer token.
+    if (!gid && !pendingObj) {
       if (!queryStatus) return;
       (() => {
         const outcome = {
@@ -934,7 +868,20 @@ const MakePayment = () => {
       setIsVerifying(true);
 
       try {
-        const verifyResult = await verifyAndUpdatePayment();
+        // A first verification usually answers INPROGRESS while the gateway
+        // settles, so it is repeated before the outcome is decided.
+        let verifyResult = await verifyAndUpdatePayment();
+
+        for (let attempt = 1; attempt < VERIFY_POLL_ATTEMPTS; attempt += 1) {
+          const stillProcessing =
+            verifyResult?.success === true &&
+            isInProgressStatus(verifyResult?.data?.payment_status);
+          if (!stillProcessing) break;
+
+          await wait(VERIFY_POLL_DELAY_MS);
+          verifyResult = await verifyAndUpdatePayment();
+        }
+
         await applyVerificationOutcome({ verifyResult, ...verificationContext });
       } finally {
         setIsVerifying(false);
