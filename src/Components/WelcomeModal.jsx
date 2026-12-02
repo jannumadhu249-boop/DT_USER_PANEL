@@ -53,7 +53,7 @@ const WelcomeModal = ({ isOpen, onClose, userData }) => {
           </div>
 
           <h2 className="welcome-modal-title">
-            Welcome to Dollar Tax! 🎉
+            Welcome to DollarTaxFiler! 🎉
           </h2>
           <p className="welcome-modal-subtitle">
             Hello <strong>{displayName}</strong>, we are thrilled to have you here. Your tax filing portal is ready!

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
+import ErrorDialog from "../Components/ErrorDialog";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useNavigate } from "react-router-dom";
@@ -363,6 +364,13 @@ const Dependent = () => {
   /* ─────────────────────────────────────────────────────────────── */
   return (
     <div className="dashboard-container">
+      <ErrorDialog
+        error={formError || listError}
+        onClose={() => {
+          setFormError("");
+          setListError("");
+        }}
+      />
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       {sidebarOpen && (
         <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
@@ -439,12 +447,6 @@ const Dependent = () => {
                       <Plus size={18} /> Add Dependent
                     </button>
                   </div>
-
-                  {listError && (
-                    <div className="alert alert-danger py-2 px-3 mb-3" style={{ fontSize: "0.87rem", borderRadius: "8px" }}>
-                      {listError}
-                    </div>
-                  )}
 
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
@@ -554,11 +556,6 @@ const Dependent = () => {
                     )}
                   </div>
 
-                  {formError && (
-                    <div className="alert alert-danger py-2 px-3 mb-3" style={{ fontSize: "0.87rem", borderRadius: "8px" }}>
-                      {formError}
-                    </div>
-                  )}
                   {formSuccess && (
                     <div className="alert alert-success py-2 px-3 mb-3" style={{ fontSize: "0.87rem", borderRadius: "8px" }}>
                       {formSuccess}

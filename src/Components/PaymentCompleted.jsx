@@ -134,7 +134,7 @@ const PaymentCompleted = ({
     if (typeof onGoToDashboard === "function") {
       onGoToDashboard();
     } else {
-      navigate("/dashboard");
+      navigate("/client-dashboard");
     }
   };
 

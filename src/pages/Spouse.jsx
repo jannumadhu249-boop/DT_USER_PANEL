@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
+import ErrorDialog from "../Components/ErrorDialog";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useNavigate } from "react-router-dom";
@@ -98,7 +99,7 @@ const Spouse = () => {
   const [visaError, setVisaError] = useState("");
   const [passportError, setPassportError] = useState("");
 
-  // ─── Auto‑dismiss alerts ─────────────────────────────────────────
+  // ─── Auto‑dismiss success alert ─────────────────────────────────
   const alertTimeoutRef = useRef(null);
 
   useEffect(() => {
@@ -106,9 +107,8 @@ const Spouse = () => {
       clearTimeout(alertTimeoutRef.current);
     }
 
-    if (error || successMsg) {
+    if (successMsg) {
       alertTimeoutRef.current = setTimeout(() => {
-        setError("");
         setSuccessMsg("");
       }, 5000); // 5 seconds
     }
@@ -118,7 +118,7 @@ const Spouse = () => {
         clearTimeout(alertTimeoutRef.current);
       }
     };
-  }, [error, successMsg]);
+  }, [successMsg]);
 
   // Sidebar resize
   useEffect(() => {
@@ -302,6 +302,7 @@ const Spouse = () => {
 
   return (
     <div className="dashboard-container">
+      <ErrorDialog error={error} onClose={() => setError("")} />
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       {sidebarOpen && (
         <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
@@ -355,41 +356,7 @@ const Spouse = () => {
           <div className="form-card">
             <h3 className="form-title">Spouse Information</h3>
 
-            {/* ─── Advanced Alerts ─── */}
-            {error && (
-              <div
-                className="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-3"
-                style={{
-                  fontSize: "0.87rem",
-                  borderRadius: "8px",
-                  borderLeft: "4px solid #dc3545",
-                  backgroundColor: "#fff5f5",
-                  color: "#842029",
-                }}
-              >
-                <div className="d-flex align-items-center">
-                  <XCircle size={18} className="me-2" style={{ color: "#dc3545" }} />
-                  <span>{error}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-close"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    fontSize: "1.2rem",
-                    lineHeight: 1,
-                    cursor: "pointer",
-                    color: "#842029",
-                  }}
-                  onClick={() => setError("")}
-                  aria-label="Close"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            )}
-
+            {/* ─── Success Alert ─── */}
             {successMsg && (
               <div
                 className="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 mb-3"

@@ -18,7 +18,7 @@ const getAuthToken = () => {
 };
 
 
-const EMPTY_SUMMARY = { total: 0, paid: 0, balance: 0, available_referral_credit: 0 };
+const EMPTY_SUMMARY = { total: 0, paid: 0, available_referral_bonus: 0, available_referral_credit: 0 };
 
 const ReferDetails = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -94,6 +94,11 @@ const ReferDetails = () => {
   // Summary amounts can arrive as numbers or numeric strings
   const formatAmount = (value) => `$${Number(value ?? 0).toFixed(2)}`;
 
+  // Calculate total using Referral Bonus + Referral Credit
+  const totalReferralAmount =
+    Number(summary.available_referral_bonus ?? 0) +
+    Number(summary.available_referral_credit ?? 0);
+
   // Pagination values come from the API response; keep safe fallbacks for missing fields
   const currentPage = pagination.currentPage || 1;
   const limit = pagination.limit || 10;
@@ -156,7 +161,8 @@ const ReferDetails = () => {
                 <Users size={18} />
               </span>
             </div>
-            <div className="rd-stat-value">{formatAmount(summary.total)}</div>
+            {/* <div className="rd-stat-value">{formatAmount(summary.total)}</div> */}
+            <div className="rd-stat-value">{formatAmount(totalReferralAmount)} </div>
           </div>
           <div className="rd-stat rd-stat--green">
             <div className="rd-stat-top">
@@ -174,7 +180,7 @@ const ReferDetails = () => {
                 <Gift size={18} />
               </span>
             </div>
-            <div className="rd-stat-value">{formatAmount(summary.balance)}</div>
+            <div className="rd-stat-value">{formatAmount(summary.available_referral_bonus)}</div>
           </div>
           <div className="rd-stat rd-stat--violet">
             <div className="rd-stat-top">
@@ -228,7 +234,7 @@ const ReferDetails = () => {
                             <td>{(currentPage - 1) * limit + index + 1}</td>
                             <td>{ref.friend_name || '—'}</td>
                             <td>{ref.friend_email || '—'}</td>
-                            <td>{getYearName(ref.year_id || ref.year)}</td>
+                            <td>{ref.year}</td>
                             <td>
                               <span style={{
                                 color: getStatus(ref.status) === 'Registered' ? '#28a745' : '#856404',

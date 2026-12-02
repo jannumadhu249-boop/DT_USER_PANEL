@@ -248,7 +248,7 @@
   50% {
     color: #ffffff !important;
     text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 14px rgba(255, 255, 255, 0.6);
-    opacity: 0.50;
+    opacity: 1;
   }
 }
 
@@ -257,15 +257,15 @@
   /* border-left: 3px solid #fbbf24 !important; */
   border-radius: 8px;
   font-weight: 700;
-  transition: all 0.2s ease;
+  transition: all 0.5s ease;
 }
 
 .nav-item.make-payment-blink span {
-  animation: makePaymentTextBlink 0.2s ease-in-out infinite;
+  animation: makePaymentTextBlink 0.5s ease-in-out infinite;
 }
 
 .nav-item.make-payment-blink svg {
-  animation: makePaymentTextBlink 0.2s ease-in-out infinite;
+  animation: makePaymentTextBlink 0.5s ease-in-out infinite;
 }
 
 .nav-item.make-payment-blink:hover {
@@ -2900,5 +2900,94 @@ select.form-control,
 
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Floating top-right error dialog */
+.taxpayer-error-dialog {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9999;
+  max-width: 420px;
+  width: calc(100vw - 40px);
+  background-color: #fff5f5;
+  color: #842029;
+  border: 1px solid #f5c2c7;
+  border-left: 4px solid #dc3545;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  overflow: hidden;
+  animation: taxpayerToastSlideIn 0.25s ease-out forwards;
+}
+
+.taxpayer-error-dialog-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  font-size: 0.88rem;
+}
+
+.taxpayer-error-dialog-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+
+.taxpayer-error-dialog-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  margin-bottom: 0.15rem;
+  color: #842029;
+}
+
+.taxpayer-error-dialog-message {
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.taxpayer-error-dialog-close {
+  background: none;
+  border: none;
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
+  color: #842029;
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.taxpayer-error-dialog-close:hover {
+  opacity: 1;
+}
+
+.taxpayer-error-progress {
+  height: 3px;
+  width: 100%;
+  background-color: #dc3545;
+  transform-origin: left center;
+  animation: taxpayerToastCountdown 4s linear forwards;
+}
+
+@keyframes taxpayerToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes taxpayerToastCountdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }

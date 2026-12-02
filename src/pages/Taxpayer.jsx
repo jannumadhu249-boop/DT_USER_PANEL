@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
+import ErrorDialog from "../Components/ErrorDialog";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useNavigate } from "react-router-dom";
@@ -70,20 +71,19 @@ const Taxpayer = () => {
   const isValidPhone = (digits) => /^\d{10}$/.test(digits);
   const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  const alertTimeoutRef = useRef(null);
+  const successTimeoutRef = useRef(null);
 
   useEffect(() => {
-    if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
-    if (error || successMsg) {
-      alertTimeoutRef.current = setTimeout(() => {
-        setError("");
+    if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
+    if (successMsg) {
+      successTimeoutRef.current = setTimeout(() => {
         setSuccessMsg("");
       }, 5000);
     }
     return () => {
-      if (alertTimeoutRef.current) clearTimeout(alertTimeoutRef.current);
+      if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
     };
-  }, [error, successMsg]);
+  }, [successMsg]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -428,6 +428,8 @@ const Taxpayer = () => {
 
   return (
     <div className="dashboard-container">
+      <ErrorDialog error={error} onClose={() => setError("")} />
+
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       {sidebarOpen && (
@@ -482,43 +484,9 @@ const Taxpayer = () => {
             </div>
           </div>
 
-          {/* Global Alerts */}
-          <div style={{ marginBottom: "1rem" }}>
-            {error && (
-              <div
-                className="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-3"
-                style={{
-                  fontSize: "0.87rem",
-                  borderRadius: "8px",
-                  borderLeft: "4px solid #dc3545",
-                  backgroundColor: "#fff5f5",
-                  color: "#842029",
-                }}
-              >
-                <div className="d-flex align-items-center">
-                  <XCircle size={18} className="me-2" style={{ color: "#dc3545" }} />
-                  <span>{error}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn-close"
-                  style={{
-                    background: "none",
-                    border: "none",
-                    fontSize: "1.2rem",
-                    lineHeight: 1,
-                    cursor: "pointer",
-                    color: "#842029",
-                  }}
-                  onClick={() => setError("")}
-                  aria-label="Close"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-            )}
-
-            {successMsg && (
+          {/* Global Success Alert */}
+          {successMsg && (
+            <div style={{ marginBottom: "1rem" }}>
               <div
                 className="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 mb-3"
                 style={{
@@ -550,8 +518,8 @@ const Taxpayer = () => {
                   <X size={18} />
                 </button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {fetching ? (
               <div className="text-center py-5">

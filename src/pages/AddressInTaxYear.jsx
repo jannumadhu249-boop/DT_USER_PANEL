@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Sidebar from "../Components/Sidebar";
 import Header from "../Components/Header";
 import Footer from "../Components/Footer";
+import ErrorDialog from "../Components/ErrorDialog";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useNavigate } from "react-router-dom";
@@ -55,16 +56,15 @@ const AddressInTaxYear = () => {
   // delete loading state
   const [deletingId, setDeletingId] = useState(null);
 
-  // ─── Auto‑dismiss alerts ─────────────────────────────────────────
+  // ─── Auto‑dismiss success alert ─────────────────────────────────
   const alertTimeoutRef = useRef(null);
 
   useEffect(() => {
     if (alertTimeoutRef.current) {
       clearTimeout(alertTimeoutRef.current);
     }
-    if (formError || formSuccess) {
+    if (formSuccess) {
       alertTimeoutRef.current = setTimeout(() => {
-        setFormError("");
         setFormSuccess("");
       }, 5000);
     }
@@ -73,7 +73,7 @@ const AddressInTaxYear = () => {
         clearTimeout(alertTimeoutRef.current);
       }
     };
-  }, [formError, formSuccess]);
+  }, [formSuccess]);
 
   /* Sidebar resize */
   useEffect(() => {
@@ -306,6 +306,13 @@ const AddressInTaxYear = () => {
   // ─── Render ──────────────────────────────────────────────────────
   return (
     <div className="dashboard-container">
+      <ErrorDialog
+        error={formError || listError}
+        onClose={() => {
+          setFormError("");
+          setListError("");
+        }}
+      />
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
       {sidebarOpen && <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />}
       <main className="main-content">
@@ -383,12 +390,6 @@ const AddressInTaxYear = () => {
                       <Plus size={18} /> Add Address
                     </button>
                   </div>
-
-                  {listError && (
-                    <div className="alert alert-danger py-2 px-3 mb-3" style={{ fontSize: "0.87rem", borderRadius: "8px" }}>
-                      {listError}
-                    </div>
-                  )}
 
                   <div style={{ overflowX: "auto" }}>
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
@@ -490,40 +491,7 @@ const AddressInTaxYear = () => {
                     )}
                   </div>
 
-                  {/* ─── Advanced Alerts ─── */}
-                  {formError && (
-                    <div
-                      className="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 mb-3"
-                      style={{
-                        fontSize: "0.87rem",
-                        borderRadius: "8px",
-                        borderLeft: "4px solid #dc3545",
-                        backgroundColor: "#fff5f5",
-                        color: "#842029",
-                      }}
-                    >
-                      <div className="d-flex align-items-center">
-                        <XCircle size={18} className="me-2" style={{ color: "#dc3545" }} />
-                        <span>{formError}</span>
-                      </div>
-                      <button
-                        type="button"
-                        style={{
-                          background: "none",
-                          border: "none",
-                          fontSize: "1.2rem",
-                          lineHeight: 1,
-                          cursor: "pointer",
-                          color: "#842029",
-                        }}
-                        onClick={() => setFormError("")}
-                        aria-label="Close"
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-                  )}
-
+                  {/* ─── Success Alert ─── */}
                   {formSuccess && (
                     <div
                       className="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 mb-3"
