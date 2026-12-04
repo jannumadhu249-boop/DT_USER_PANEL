@@ -158,7 +158,7 @@ const Taxpayer = () => {
               contact_number: savedUser.contact_number || prev.contact_number,
             }));
           }
-        } catch (_) {}
+        } catch (_) { }
       } else {
         setError(resData.message || "Failed to fetch taxpayer details.");
       }
@@ -379,7 +379,7 @@ const Taxpayer = () => {
         try {
           localStorage.setItem("taxpayer_completed", "true");
           window.dispatchEvent(new Event("user-updated"));
-        } catch (_) {}
+        } catch (_) { }
         // Navigate to Spouse tab after successful save
         setTimeout(() => {
           navigate("/spouse");
@@ -426,6 +426,7 @@ const Taxpayer = () => {
   ];
   const timezoneOptions = ["Select Time Zone", "MST", "EST", "PST", "CST", "IST"];
 
+
   return (
     <div className="dashboard-container">
       <ErrorDialog error={error} onClose={() => setError("")} />
@@ -459,7 +460,7 @@ const Taxpayer = () => {
                 <p className="page-header-subtitle">Provide your personal and identification details for tax filing.</p>
               </div>
             </div>
-            
+
             <div className="page-header-tabs">
               <div className="step-tab active">
                 <div className="step-tab-circle">1</div>
@@ -522,14 +523,14 @@ const Taxpayer = () => {
           )}
 
           {fetching ? (
-              <div className="text-center py-5">
-                <div className="spinner-border text-primary" role="status">
-                  <span className="visually-hidden">Loading...</span>
-                </div>
-                <p className="mt-2 text-muted" style={{ fontSize: "0.9rem" }}>
-                  Fetching Taxpayer Details...
-                </p>
+            <div className="text-center py-5">
+              <div className="spinner-border text-primary" role="status">
+                <span className="visually-hidden">Loading...</span>
               </div>
+              <p className="mt-2 text-muted" style={{ fontSize: "0.9rem" }}>
+                Fetching Taxpayer Details...
+              </p>
+            </div>
           ) : (
             <form onSubmit={handleSubmit}>
               {/* CARD 1: Personal Details */}
@@ -743,7 +744,7 @@ const Taxpayer = () => {
                       </select>
                     </div>
                   </div>
-                  
+
                   {showMarriageDate && (
                     <div className="form-group">
                       <label>
@@ -792,7 +793,7 @@ const Taxpayer = () => {
                       </select>
                     </div>
                   </div>
-                  
+
                 </div>
               </div>
 
@@ -834,22 +835,23 @@ const Taxpayer = () => {
                     </div>
                   </div>
 
-                  <div className="form-group">
-                    <label>
-                      Primary Email <span style={{ color: "red" }}>*</span>
-                    </label>
-                    <div className="input-icon-wrap">
-                      <span className="input-icon"><Mail size={18} /></span>
-                      <input
-                        type="email"
-                        className="form-control"
-                        placeholder="Enter Email Address"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                      />
+                    <div className="form-group">
+                      <label>
+                        Primary Email <span style={{ color: "red" }}>*</span>
+                      </label>
+                      <div className="input-icon-wrap">
+                        <span className="input-icon"><Mail size={18} /></span>
+                        <input
+                          type="email"
+                          className="form-control"
+                          placeholder="Enter Email Address"
+                          name="email"
+                          value={formData.email}
+                          onChange={handleChange}
+                          disabled
+                        />
+                      </div>
                     </div>
-                  </div>
 
                   <div className="form-group">
                     <label>
@@ -927,10 +929,10 @@ const Taxpayer = () => {
                             typeof stateItem === "string"
                               ? stateItem
                               : stateItem.name ||
-                                stateItem.state_name ||
-                                stateItem.title ||
-                                stateItem.label ||
-                                "";
+                              stateItem.state_name ||
+                              stateItem.title ||
+                              stateItem.label ||
+                              "";
                           const stateId =
                             typeof stateItem === "string"
                               ? stateItem

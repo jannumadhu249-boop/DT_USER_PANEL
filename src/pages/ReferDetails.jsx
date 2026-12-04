@@ -97,7 +97,8 @@ const ReferDetails = () => {
   // Calculate total using Referral Bonus + Referral Credit
   const totalReferralAmount =
     Number(summary.available_referral_bonus ?? 0) +
-    Number(summary.available_referral_credit ?? 0);
+    Number(summary.available_referral_credit ?? 0)-
+    Number(summary.paid ?? 0);
 
   // Pagination values come from the API response; keep safe fallbacks for missing fields
   const currentPage = pagination.currentPage || 1;
