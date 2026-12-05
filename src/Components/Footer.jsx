@@ -5,7 +5,7 @@ const Footer = () => {
     <footer className="dashboard-footer">
       <p>
         © Dollar Tax ® 2026. All Rights Reserved.{" "}
-        <a href="#">Terms and Conditions</a>
+        <a target="_blank" href="https://www.dollartaxfiler.com//terms-conditions.html">Terms and Conditions</a>
       </p>
     </footer>
   );

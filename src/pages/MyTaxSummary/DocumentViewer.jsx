@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { URLS } from "../../url";
 import "../../styles/MyTaxSummary.css";
 
-const DocumentViewer = ({ item, onClose }) => {
+const DocumentViewer = ({ item, onClose, onDownload }) => {
   const [zoom, setZoom] = useState(1);
   const [rotate, setRotate] = useState(0);
+  const [downloading, setDownloading] = useState(false);
   const overlayRef = useRef(null);
 
-  const baseUrl = URLS.Base_Url || "http://187.127.143.141:4000/";
+  const baseUrl = URLS.Base_Url || "https://api.dollartaxfiler.com/";
   const normalizedPath = item.file_path.replace(/\\/g, "/");
   const baseFileUrl = `${baseUrl}${normalizedPath}`;
   // Hide native PDF viewer toolbar, print, drive, download buttons
@@ -18,6 +19,35 @@ const DocumentViewer = ({ item, onClose }) => {
   // Close on overlay click
   const handleOverlayClick = (e) => {
     if (e.target === overlayRef.current) onClose();
+  };
+
+  // Download current document
+  const handleDownload = async () => {
+    if (onDownload) {
+      onDownload(item);
+      return;
+    }
+
+    const fileName = item.original_name || item.document_name || "document";
+    setDownloading(true);
+    try {
+      const response = await fetch(baseFileUrl);
+      if (!response.ok) throw new Error("Download failed");
+
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      window.open(baseFileUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   // Close on Escape key
@@ -93,7 +123,16 @@ const DocumentViewer = ({ item, onClose }) => {
           </div>
         )}
 
-        {/* Close Button Only */}
+        {/* Close & Download Buttons */}
+        <button
+          type="button"
+          className="dv-tool-btn dv-download-btn"
+          title="Download"
+          disabled={downloading}
+          onClick={handleDownload}
+        >
+          ↓
+        </button>
         <button
           className="dv-tool-btn dv-close-btn"
           title="Close (Esc)"
