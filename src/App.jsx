@@ -24,6 +24,7 @@ import MakePayment from "./pages/MakePayment";
 import PaymentInProgress from "./Components/PaymentInProgress";
 import Profile from "./pages/Profile";
 import PaymentCompleted from "./Components/PaymentCompleted";
+import FeedbackWidget from "./Components/FeedbackWidget";
 
 function App() {
   return (
@@ -63,6 +64,7 @@ function App() {
         <Route path="/change-password" element={<ChangePassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
       </Routes>
+      <FeedbackWidget />
     </Router>
   );
 }

@@ -165,4 +165,8 @@ export const URLS = {
     InitiatePayment : base_url + "v1/dollarTax/user/userPayment/initiate",
     UpdatePayment : base_url + "v1/dollarTax/user/userPayment/verifyAndUpdatePayment",
 
+    // Feedbacks
+    SendFeedback : base_url + "v1/dollarTax/user/query/storeFeedback",
+    
+
 }
