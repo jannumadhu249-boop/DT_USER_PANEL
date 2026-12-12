@@ -17,7 +17,7 @@ import {
   ChevronRight,
   HelpCircle,
   Headphones,
-  User, 
+  User,
   Edit3,
   Save,
 } from "lucide-react";
@@ -144,7 +144,7 @@ const ClientDashboard = () => {
         try {
           if (submitted) localStorage.setItem("taxpayer_completed", "true");
           else localStorage.removeItem("taxpayer_completed");
-        } catch (_) {}
+        } catch (_) { }
       }
     } catch (err) {
       console.error("Error fetching taxpayer data:", err);
@@ -164,19 +164,19 @@ const ClientDashboard = () => {
         const docs = Array.isArray(data.data)
           ? data.data
           : Array.isArray(data)
-          ? data
-          : Array.isArray(data?.documents)
-          ? data.documents
-          : [];
+            ? data
+            : Array.isArray(data?.documents)
+              ? data.documents
+              : [];
         setDocumentsData(docs);
         if (docs.length > 0) {
           try {
             localStorage.setItem("documents_completed", "true");
-          } catch (_) {}
+          } catch (_) { }
         } else {
           try {
             localStorage.removeItem("documents_completed");
-          } catch (_) {}
+          } catch (_) { }
         }
       }
     } catch (err) {
@@ -200,7 +200,7 @@ const ClientDashboard = () => {
           if (list.length > 0) {
             try {
               localStorage.setItem("consultation_scheduled", "true");
-            } catch (_) {}
+            } catch (_) { }
           }
         }
       }
@@ -229,10 +229,10 @@ const ClientDashboard = () => {
           };
           setUser(updated);
           localStorage.setItem("user", JSON.stringify(updated));
-          setWelcomeUserData(profileData);
-          if (profileData.showWelcome === true && sessionStorage.getItem("welcome_dismissed") !== "true") {
-            setShowWelcomeModal(true);
-          }
+          setWelcomeUserData(profileData.showWelcome === true);
+          // if (profileData.showWelcome === true && sessionStorage.getItem("welcome_dismissed") !== "true") {
+          //   setShowWelcomeModal(true);
+          // }
         }
       }
     } catch (err) {
@@ -245,7 +245,7 @@ const ClientDashboard = () => {
       const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       const headers = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(URLS.GetDashboard, 
+      const res = await fetch(URLS.GetDashboard,
         { method: "POST", headers, body: JSON.stringify({}) });
       if (res.ok) {
         const data = await res.json();
@@ -259,6 +259,25 @@ const ClientDashboard = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
+    const shouldDisplay = localStorage.getItem("showWelcomeModal") === "true";
+
+    // Only set welcome data if we should display the modal
+    if (shouldDisplay) {
+      setWelcomeUserData({
+        ...storedUser,
+        name: [storedUser.first_name, storedUser.last_name]
+          .filter(Boolean)
+          .join(" "),
+      });
+      setShowWelcomeModal(true);
+      
+      // Clear the flag immediately after setting modal to open
+      localStorage.removeItem("showWelcomeModal");
+    }
+  }, []);
 
   useEffect(() => {
     const loadUser = () => {
@@ -328,8 +347,8 @@ const ClientDashboard = () => {
   // until the deadline window opens, so we show a dash instead of inventing one.
   const deadlineDays =
     deadlineCard?.days !== null &&
-    deadlineCard?.days !== undefined &&
-    Number.isFinite(Number(deadlineCard.days))
+      deadlineCard?.days !== undefined &&
+      Number.isFinite(Number(deadlineCard.days))
       ? Number(deadlineCard.days)
       : null;
   const deadlineCaption =
@@ -515,7 +534,7 @@ const ClientDashboard = () => {
   };
   const extractImg = (obj) => {
     if (!obj || typeof obj !== "object") return "";
-    for (const k of ["banner_image","bannerImage","file_status_image","status_image","image","img","url","path","src"]) {
+    for (const k of ["banner_image", "bannerImage", "file_status_image", "status_image", "image", "img", "url", "path", "src"]) {
       const p = pickImagePath(obj[k]); if (p) return p;
     }
     return "";
@@ -608,18 +627,18 @@ const ClientDashboard = () => {
 
   const StepIcon = ({ idx }) => {
     const icons = [
-      <path key="r1" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>,
-      <rect key="c1" x="3" y="4" width="18" height="18" rx="2"/>,
-      <path key="p1" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>,
-      <line key="pay1" x1="12" y1="1" x2="12" y2="23"/>,
-      <path key="rev1" d="M9 11l3 3L22 4"/>,
-      <polyline key="ef1" points="22 12 18 12 15 21 9 3 6 12 2 12"/>,
+      <path key="r1" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />,
+      <rect key="c1" x="3" y="4" width="18" height="18" rx="2" />,
+      <path key="p1" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />,
+      <line key="pay1" x1="12" y1="1" x2="12" y2="23" />,
+      <path key="rev1" d="M9 11l3 3L22 4" />,
+      <polyline key="ef1" points="22 12 18 12 15 21 9 3 6 12 2 12" />,
     ];
     const extras = [
-      <circle key="r2" cx="12" cy="7" r="4"/>,
-      <><line key="c2" x1="16" y1="2" x2="16" y2="6"/><line key="c3" x1="8" y1="2" x2="8" y2="6"/><line key="c4" x1="3" y1="10" x2="21" y2="10"/></>,
-      <polyline key="p2" points="14 2 14 8 20 8"/>,
-      <path key="pay2" d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>,
+      <circle key="r2" cx="12" cy="7" r="4" />,
+      <><line key="c2" x1="16" y1="2" x2="16" y2="6" /><line key="c3" x1="8" y1="2" x2="8" y2="6" /><line key="c4" x1="3" y1="10" x2="21" y2="10" /></>,
+      <polyline key="p2" points="14 2 14 8 20 8" />,
+      <path key="pay2" d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />,
       null,
       null,
     ];
@@ -665,10 +684,10 @@ const ClientDashboard = () => {
                   <span className="cd-date-label">Current Date</span>
                   <span className="cd-date-value">{dateDisplay}</span>
                 </div>
-                <button className="cd-contact-expert-btn" 
-                onClick={() => setIsQueryModalOpen(true)}
+                <button className="cd-contact-expert-btn"
+                  onClick={() => setIsQueryModalOpen(true)}
                 // onClick={() => setShowPocModal(true)}
-                  >
+                >
                   <HelpCircle size={15} />
                   Send Query
                 </button>
@@ -714,8 +733,8 @@ const ClientDashboard = () => {
                   <span className="cd-metric-label">Referral Rewards</span>
                   <div className="cd-metric-icon cd-icon-purple">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
-                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
                     </svg>
                   </div>
                 </div>
@@ -939,26 +958,24 @@ const ClientDashboard = () => {
                   const sublabelClass = step.done
                     ? "cd-sublabel-completed"
                     : step.inProgress
-                    ? "cd-sublabel-progress"
-                    : "cd-sublabel-pending";
+                      ? "cd-sublabel-progress"
+                      : "cd-sublabel-pending";
                   return (
                     <React.Fragment key={step.key}>
                       <div className="cd-step">
                         <div
-                          className={`cd-step-circle ${
-                            step.done ? "cd-step-done" : step.inProgress ? "cd-step-active" : ""
-                          }`}
+                          className={`cd-step-circle ${step.done ? "cd-step-done" : step.inProgress ? "cd-step-active" : ""
+                            }`}
                         >
                           {step.done ? <Check size={18} strokeWidth={3} /> : <StepIcon idx={idx} />}
                         </div>
                         <span
-                          className={`cd-step-label ${
-                            step.inProgress
+                          className={`cd-step-label ${step.inProgress
                               ? "cd-step-label-active"
                               : step.done
-                              ? "cd-step-label-done"
-                              : ""
-                          }`}
+                                ? "cd-step-label-done"
+                                : ""
+                            }`}
                         >
                           {step.label}
                         </span>
@@ -1045,11 +1062,12 @@ const ClientDashboard = () => {
 
       <WelcomeModal
         isOpen={showWelcomeModal}
-        onClose={() => { setShowWelcomeModal(false); sessionStorage.setItem("welcome_dismissed", "true"); }}
+        // onClose={() => { setShowWelcomeModal(false); sessionStorage.setItem("welcome_dismissed", "true"); }}
+        onClose={() => setShowWelcomeModal(false)}
         userData={welcomeUserData}
       />
 
-   
+
       <ExpertMessageModal
         isOpen={showPocModal}
         onClose={() => setShowPocModal(false)}
@@ -1059,7 +1077,7 @@ const ClientDashboard = () => {
         user={user}
       />
 
-      <SendQueryModal 
+      <SendQueryModal
         isOpen={isQueryModalOpen}
         onClose={() => setIsQueryModalOpen(false)}
       />

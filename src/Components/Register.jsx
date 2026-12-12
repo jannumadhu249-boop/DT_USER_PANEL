@@ -15,6 +15,19 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+
+  // Timezone list with label and value (label shown to user, value sent to API)
+  const TIMEZONES = [
+    { label: 'EST', value: 'America/New_York' },
+    { label: 'CST', value: 'America/Chicago' },
+    { label: 'MST', value: 'America/Denver' },
+    { label: 'PST', value: 'America/Los_Angeles' },
+    { label: 'IST', value: 'Asia/Kolkata' },
+    { label: 'AEDT', value: 'Australia/Sydney' },
+    { label: 'GMT', value: 'Europe/London' },
+    { label: 'CST', value: 'Asia/Shanghai' },
+  ];
+
   const [formData, setFormData] = useState({
     first_name: "",
     last_name: "",
@@ -266,12 +279,16 @@ const Register = () => {
     setLoading(true);
 
     try {
+      // Get timezone label instead of value
+      const timezoneLabel = TIMEZONES.find(tz => tz.value === formData.time_zone)?.label || formData.time_zone;
+
       const body = new FormData();
       body.append("first_name", formData.first_name.trim());
       body.append("last_name", formData.last_name.trim());
       body.append("contact_number", formData.contact_number.trim());
       body.append("alter_number", formData.alter_number.trim() || formData.contact_number.trim());
-      body.append("time_zone", formData.time_zone);
+      body.append("time_zone", timezoneLabel);
+      body.append("country_code", formData.countryCode);
       body.append("email", formData.email.trim());
       // Sent when the user arrived through a referral link or entered a code manually
       const finalReferralCode = (referralCode || "").trim();
@@ -518,26 +535,6 @@ const Register = () => {
                     </div>
                   </div>
 
-                  {/* Email */}
-                  <div className="mb-2">
-                    <label className="form-label mb-1" style={{ fontSize: "0.75rem" }}>
-                      Email <span style={{ color: "#e63946" }}>*</span>
-                    </label>
-                    <div className="auth-field-wrap">
-                      <span className="auth-icon"><Mail size={15} /></span>
-                      <input
-                        type="email"
-                        name="email"
-                        className="form-control"
-                        placeholder="you@example.com"
-                        value={formData.email}
-                        onChange={handleChange}
-                        style={{ padding: "8px 12px 8px 38px", fontSize: "0.88rem" }}
-                        required
-                      />
-                    </div>
-                  </div>
-
                   {/* ─── Combined Row: Time Zone | Country Code | Phone Number ─── */}
                   <div className="mb-2">
                     <label className="form-label mb-1" style={{ fontSize: "0.75rem" }}>
@@ -554,12 +551,11 @@ const Register = () => {
                           style={{ padding: "8px 10px", fontSize: "0.84rem" }}
                           required
                         >
-                          <option value="America/New_York">EST</option>
-                          <option value="America/Chicago">CST</option>
-                          <option value="America/Denver">MST</option>
-                          <option value="America/Los_Angeles">PST</option>
-                          <option value="Asia/Kolkata">IST</option>
-                          {/* <option value="UTC">UTC</option> */}
+                          {TIMEZONES.map((tz) => (
+                            <option key={tz.value} value={tz.value}>
+                              {tz.label}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       {/* Country Code */}
@@ -593,6 +589,26 @@ const Register = () => {
                           maxLength="10"
                         />
                       </div>
+                    </div>
+                  </div>
+
+                   {/* Email */}
+                  <div className="mb-2">
+                    <label className="form-label mb-1" style={{ fontSize: "0.75rem" }}>
+                      Email <span style={{ color: "#e63946" }}>*</span>
+                    </label>
+                    <div className="auth-field-wrap">
+                      <span className="auth-icon"><Mail size={15} /></span>
+                      <input
+                        type="email"
+                        name="email"
+                        className="form-control"
+                        placeholder="you@example.com"
+                        value={formData.email}
+                        onChange={handleChange}
+                        style={{ padding: "8px 12px 8px 38px", fontSize: "0.88rem" }}
+                        required
+                      />
                     </div>
                   </div>
 
@@ -688,7 +704,7 @@ const Register = () => {
                       />
                       <label htmlFor="terms" className="form-check-label" style={{ fontSize: "0.82rem" }}>
                         I agree to the{" "}
-                        <a href="/terms" style={{ color: "#2c2f7e", textDecoration: "none", fontWeight: "600" }}>Terms and Conditions</a>
+                        <a target="_blank" href="https://www.dollartaxfiler.com//terms-conditions.html" style={{ color: "#2c2f7e", textDecoration: "none", fontWeight: "600" }}>Terms and Conditions</a>
                         <span style={{ color: "#e63946" }}>*</span>
                       </label>
                     </div>

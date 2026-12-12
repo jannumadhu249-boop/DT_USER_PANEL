@@ -1,29 +1,58 @@
 import { Sparkles, X } from "lucide-react";
+import { useState, useEffect } from "react";
 import { resolveFilingStatusInfo } from "../utils/filingStatus";
 import "../styles/Modal.css";
 
 const WelcomeModal = ({ isOpen, onClose, userData }) => {
+  const [storedUser, setStoredUser] = useState(null);
+
+  // Get user data from localStorage on mount and when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      try {
+        const userStr = localStorage.getItem("user");
+        if (userStr) {
+          const user = JSON.parse(userStr);
+          setStoredUser(user);
+        }
+      } catch (err) {
+        console.error("Error parsing user from localStorage:", err);
+      }
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const displayName = userData?.name || "Valued Client";
-  const fileNo = userData?.file_no || "N/A";
+  // Use localStorage data first, fallback to passed userData prop
+  const user = storedUser || userData || {};
 
+  // Build display name from multiple sources with proper fallback
+  let displayName = "Valued Client";
+  
+  if (user?.name) {
+    displayName = user.name;
+  } else if (user?.first_name || user?.last_name) {
+    displayName = `${user?.first_name || ""} ${user?.last_name || ""}`.trim();
+  }
+  
+  const fileNo = user?.file_no || "N/A";
+  
   // The profile endpoint can send `file_status` as a workflow code ("PP_EF"),
   // as a ready-made label, or as { code, name }. Route all three through the
   // shared mapping so the badge never shows a raw code.
-  const rawStatus = userData?.file_status;
+  const rawStatus = user?.file_status;
   const rawStatusText = typeof rawStatus === "string" ? rawStatus.trim() : "";
   const stringIsCode = /^[A-Z][A-Z0-9_]*$/.test(rawStatusText);
 
   const statusCode =
     (stringIsCode ? rawStatusText : "") ||
     (typeof rawStatus === "object" ? rawStatus?.code : "") ||
-    userData?.file_status_code ||
+    user?.file_status_code ||
     "";
   const statusText =
     (rawStatusText && !stringIsCode ? rawStatusText : "") ||
     (typeof rawStatus === "object" ? rawStatus?.name : "") ||
-    userData?.file_status_name ||
+    user?.file_status_name ||
     "";
 
   const resolvedStatus = resolveFilingStatusInfo({

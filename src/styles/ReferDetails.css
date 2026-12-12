@@ -33,7 +33,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--rd-accent) 0%, rgba(255, 255, 255, 0) 85%);
+  /* background: linear-gradient(90deg, var(--rd-accent) 0%, rgba(255, 255, 255, 0) 85%); */
 }
 
 /* Soft accent glow in the top-right corner */
@@ -45,7 +45,7 @@
   width: 128px;
   height: 128px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--rd-accent-soft) 0%, rgba(255, 255, 255, 0) 70%);
+  /* background: radial-gradient(circle, var(--rd-accent-soft) 0%, rgba(255, 255, 255, 0) 70%); */
   pointer-events: none;
 }
 

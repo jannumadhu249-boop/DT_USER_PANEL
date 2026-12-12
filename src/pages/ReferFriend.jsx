@@ -25,6 +25,15 @@ const MAX_FRIENDS = 10;
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const mobileRegex = /^\d{10}$/;
 
+// Country codes for phone numbers with formatting info
+const COUNTRY_CODES = [
+  { code: '+1', label: '🇺🇸 +1', format: '(XXX) XXX-XXXX' },      // US: (555) 555-1234
+  { code: '+91', label: '🇮🇳 +91', format: 'XXXXX XXXXX' },      // India: 55555 55555
+  { code: '+61', label: '🇦🇺 +61', format: 'XXXX XXX XXX' },     // Australia: 4000 111 111
+  { code: '+44', label: 'uk +44', format: 'XXXX XXXXXX' },       // UK: 2079 460958
+  { code: '+86', label: 'china +86', format: 'XXXX XXXX XXX' },  // China: 1066 1234 567
+];
+
 const SHARE_TEXT = "Join Dollar Tax Filer and we both get $10. Register here:";
 const MAIL_SUBJECT = "You are invited to Dollar Tax Filer";
 
@@ -153,6 +162,7 @@ const createFriendEntry = (id) => ({
   id,
   friendName: "",
   friendEmail: "",
+  friendCountryCode: "+1",
   friendMobile: "",
 });
 
@@ -169,6 +179,39 @@ const fallbackCopyToClipboard = (text) => {
   const copied = document.execCommand("copy");
   document.body.removeChild(textarea);
   if (!copied) throw new Error("Copy command failed");
+};
+
+// Format phone number based on country code
+const formatPhoneNumber = (value, countryCode) => {
+  // Remove all non-digits
+  const digits = value.replace(/\D/g, '').slice(0, 10);
+  
+  if (countryCode === '+1') {
+    // US: (555) 555-1234
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+  } else if (countryCode === '+91') {
+    // India: 55555 55555
+    if (digits.length <= 5) return digits;
+    return `${digits.slice(0, 5)} ${digits.slice(5)}`;
+  } else if (countryCode === '+61') {
+    // Australia: 4000 111 111
+    if (digits.length <= 4) return digits;
+    if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`;
+  } else if (countryCode === '+44') {
+    // UK: 2079 460958
+    if (digits.length <= 4) return digits;
+    return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+  } else if (countryCode === '+86') {
+    // China: 1066 1234 567
+    if (digits.length <= 4) return digits;
+    if (digits.length <= 8) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
+    return `${digits.slice(0, 4)} ${digits.slice(4, 8)} ${digits.slice(8)}`;
+  }
+  
+  return digits;
 };
 
 const ReferFriend = () => {
@@ -374,8 +417,11 @@ const ReferFriend = () => {
     friends.forEach((friend) => {
       const name = friend.friendName.trim();
       const email = friend.friendEmail.trim();
+      const countryCode = friend.friendCountryCode.trim();
       const mobile = friend.friendMobile.trim();
-      const isBlank = !name && !email && !mobile;
+      // Extract only digits for validation
+      const mobileDigits = mobile.replace(/\D/g, '');
+      const isBlank = !name && !email && !countryCode && !mobile;
 
       // Completely empty extra sections are skipped instead of submitted
       if (isBlank && !isOnlyEntry) return;
@@ -391,9 +437,12 @@ const ReferFriend = () => {
       } else if (seenEmails.has(email.toLowerCase())) {
         entryErrors.friendEmail = "This email has already been added.";
       }
+      if (!countryCode) {
+        entryErrors.friendCountryCode = "Country code is required.";
+      }
       if (!mobile) {
         entryErrors.friendMobile = "Friend's mobile number is required.";
-      } else if (!mobileRegex.test(mobile)) {
+      } else if (!mobileRegex.test(mobileDigits)) {
         entryErrors.friendMobile = "Enter a valid 10-digit mobile number.";
       }
 
@@ -406,7 +455,8 @@ const ReferFriend = () => {
           id: friend.id,
           friend_name: name,
           friend_email: email,
-          friend_mobile: mobile,
+          friend_country_code: countryCode,
+          friend_mobile: mobileDigits, // Send only digits
         });
       }
     });
@@ -448,6 +498,7 @@ const ReferFriend = () => {
       friends: entries.map((entry) => ({
         friend_name: entry.friend_name,
         friend_email: entry.friend_email,
+        friend_country_code: entry.friend_country_code,
         friend_mobile: entry.friend_mobile,
       })),
     };
@@ -761,7 +812,7 @@ const ReferFriend = () => {
                           )}
                         </div>
 
-                        <div className="refer-grid-2">
+                        <div className="refer-grid-email-country-mobile">
                           <div className="refer-field">
                             <label className="refer-field-label" htmlFor={`refer-email-${friend.id}`}>
                               Email
@@ -781,6 +832,28 @@ const ReferFriend = () => {
                           </div>
 
                           <div className="refer-field">
+                            <label className="refer-field-label" htmlFor={`refer-country-${friend.id}`}>
+                              Country Code
+                            </label>
+                            <select
+                              id={`refer-country-${friend.id}`}
+                              className={`refer-input refer-country-select${entryErrors.friendCountryCode ? ' is-invalid' : ''}`}
+                              value={friend.friendCountryCode}
+                              onChange={(e) => handleFriendChange(friend.id, 'friendCountryCode', e.target.value)}
+                              disabled={loading}
+                            >
+                              {COUNTRY_CODES.map((country) => (
+                                <option key={country.code} value={country.code}>
+                                  {country.label}
+                                </option>
+                              ))}
+                            </select>
+                            {entryErrors.friendCountryCode && (
+                              <span className="refer-error-text">{entryErrors.friendCountryCode}</span>
+                            )}
+                          </div>
+
+                          <div className="refer-field">
                             <label className="refer-field-label" htmlFor={`refer-mobile-${friend.id}`}>
                               Mobile
                             </label>
@@ -788,15 +861,14 @@ const ReferFriend = () => {
                               id={`refer-mobile-${friend.id}`}
                               type="tel"
                               inputMode="numeric"
-                              maxLength={10}
                               className={`refer-input${entryErrors.friendMobile ? ' is-invalid' : ''}`}
-                              placeholder="555 000 0000"
+                              placeholder={COUNTRY_CODES.find(c => c.code === friend.friendCountryCode)?.format || "555 000 0000"}
                               value={friend.friendMobile}
                               onChange={(e) =>
                                 handleFriendChange(
                                   friend.id,
                                   'friendMobile',
-                                  e.target.value.replace(/\D/g, '').slice(0, 10)
+                                  formatPhoneNumber(e.target.value, friend.friendCountryCode)
                                 )
                               }
                               disabled={loading}

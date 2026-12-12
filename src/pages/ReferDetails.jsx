@@ -154,7 +154,7 @@ const ReferDetails = () => {
         </div>
 
         {/* Summary Cards */}
-        <div className="rd-stats">
+        {/* <div className="rd-stats">
           <div className="rd-stat">
             <div className="rd-stat-top">
               <span className="rd-stat-label">Total</span>
@@ -162,10 +162,9 @@ const ReferDetails = () => {
                 <Users size={18} />
               </span>
             </div>
-            {/* <div className="rd-stat-value">{formatAmount(summary.total)}</div> */}
             <div className="rd-stat-value">{formatAmount(totalReferralAmount)} </div>
           </div>
-          <div className="rd-stat rd-stat--green">
+          <div className="rd-stat">
             <div className="rd-stat-top">
               <span className="rd-stat-label">Paid</span>
               <span className="rd-stat-icon">
@@ -174,7 +173,7 @@ const ReferDetails = () => {
             </div>
             <div className="rd-stat-value">{formatAmount(summary.paid)}</div>
           </div>
-          <div className="rd-stat rd-stat--amber">
+          <div className="rd-stat">
             <div className="rd-stat-top">
               <span className="rd-stat-label">Referral Bonus</span>
               <span className="rd-stat-icon">
@@ -183,7 +182,7 @@ const ReferDetails = () => {
             </div>
             <div className="rd-stat-value">{formatAmount(summary.available_referral_bonus)}</div>
           </div>
-          <div className="rd-stat rd-stat--violet">
+          <div className="rd-stat">
             <div className="rd-stat-top">
               <span className="rd-stat-label">Referral Credit</span>
               <span className="rd-stat-icon">
@@ -192,7 +191,7 @@ const ReferDetails = () => {
             </div>
             <div className="rd-stat-value">{formatAmount(summary.available_referral_credit)}</div>
           </div>
-        </div>
+        </div> */}
 
         {/* Content */}
         <div className="form-container">

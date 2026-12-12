@@ -336,6 +336,16 @@
   margin-bottom: 0;
 }
 
+.refer-grid-email-country-mobile {
+  display: grid;
+  grid-template-columns: 1.5fr auto 1fr;
+  gap: 12px;
+}
+
+.refer-grid-email-country-mobile .refer-field {
+  margin-bottom: 0;
+}
+
 .refer-field-label {
   display: block;
   margin-bottom: 6px;
@@ -379,6 +389,11 @@
 .refer-input.is-invalid:focus {
   border-color: #dc2626;
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.refer-country-select {
+  max-width: 100px;
+  width: 100%;
 }
 
 .refer-error-text {
@@ -486,6 +501,11 @@
   }
 
   .refer-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .refer-grid-email-country-mobile {
     grid-template-columns: 1fr;
     gap: 14px;
   }

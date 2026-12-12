@@ -264,6 +264,12 @@ const Login = () => {
           })
         );
 
+        // ── Show Welcome Modal if API indicates display: true ──
+        // Check both top-level and nested data.display
+        if (data.display === true || data.data?.display === true) {
+          localStorage.setItem("showWelcomeModal", "true");
+        }
+
         window.dispatchEvent(new Event("user-updated"));
         setTimeout(() => {
           navigate("/dashboard");
@@ -314,6 +320,7 @@ const Login = () => {
       if (data.success) {
         // Store token and user details
         localStorage.setItem("token", data.token);
+        localStorage.setItem("shouldDisplay", data.data.display);
         localStorage.setItem(
           "user",
           JSON.stringify({
@@ -327,6 +334,13 @@ const Login = () => {
             email_verified: data.data.email_verified,
           })
         );
+
+        // ── Show Welcome Modal if API indicates display: true ──
+        // Check both top-level and nested data.display
+        if (data.display === true || data.data?.display === true) {
+          localStorage.setItem("showWelcomeModal", "true");
+        }
+
         navigate("/dashboard");
       } else {
         applyServerError(data.message);
