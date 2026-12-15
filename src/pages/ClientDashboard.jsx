@@ -229,10 +229,14 @@ const ClientDashboard = () => {
           };
           setUser(updated);
           localStorage.setItem("user", JSON.stringify(updated));
-          setWelcomeUserData(profileData.showWelcome === true);
-          // if (profileData.showWelcome === true && sessionStorage.getItem("welcome_dismissed") !== "true") {
-          //   setShowWelcomeModal(true);
-          // }
+          setWelcomeUserData(profileData);
+          const shouldShowFromProfile =
+            profileData.showWelcome === true ||
+            profileData.showWelcome === "true" ||
+            profileData.showWelcome === 1;
+          if (shouldShowFromProfile && sessionStorage.getItem("welcome_dismissed") !== "true") {
+            setShowWelcomeModal(true);
+          }
         }
       }
     } catch (err) {
@@ -265,7 +269,7 @@ const ClientDashboard = () => {
     const shouldDisplay = localStorage.getItem("showWelcomeModal") === "true";
 
     // Only set welcome data if we should display the modal
-    if (shouldDisplay) {
+    if (shouldDisplay && sessionStorage.getItem("welcome_dismissed") !== "true") {
       setWelcomeUserData({
         ...storedUser,
         name: [storedUser.first_name, storedUser.last_name]
@@ -273,9 +277,6 @@ const ClientDashboard = () => {
           .join(" "),
       });
       setShowWelcomeModal(true);
-      
-      // Clear the flag immediately after setting modal to open
-      localStorage.removeItem("showWelcomeModal");
     }
   }, []);
 
@@ -1062,8 +1063,11 @@ const ClientDashboard = () => {
 
       <WelcomeModal
         isOpen={showWelcomeModal}
-        // onClose={() => { setShowWelcomeModal(false); sessionStorage.setItem("welcome_dismissed", "true"); }}
-        onClose={() => setShowWelcomeModal(false)}
+        onClose={() => {
+          setShowWelcomeModal(false);
+          localStorage.removeItem("showWelcomeModal");
+          sessionStorage.setItem("welcome_dismissed", "true");
+        }}
         userData={welcomeUserData}
       />
 

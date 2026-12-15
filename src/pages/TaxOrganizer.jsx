@@ -8,7 +8,7 @@ import { URLS } from "../url";
 import { getStoredUser } from "../utils/user";
 import {
   getLatestSharedDocument,
-  downloadSharedDocument,
+  downloadFromFilePath,
 } from "../utils/documentDownload";
 import "../styles/Dashboard.css";
 
@@ -19,14 +19,43 @@ const TAX_ORGANIZER_PARAGRAPHS = [
 const TaxOrganizer = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [taxOrganizerData, setTaxOrganizerData] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!getStoredUser()) {
+    const user = getStoredUser();
+    if (!user) {
       navigate("/login");
       return;
     }
+
+    // Fetch document info once on component mount
+    const fetchDocumentInfo = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const { filePath, fileName } = await getLatestSharedDocument(
+          URLS.GetTaxOrganizerDocuments,
+          token
+        );
+        setTaxOrganizerData({ filePath, fileName });
+      } catch (err) {
+        console.error("Error fetching document info:", err);
+        setError(err.message || "Failed to load Tax Organizer. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDocumentInfo();
 
     // Responsive sidebar
     const handleResize = () => setSidebarOpen(window.innerWidth > 768);
@@ -36,6 +65,11 @@ const TaxOrganizer = () => {
   }, [navigate]);
 
   const handleDownload = async () => {
+    if (!taxOrganizerData) {
+      setError("Document not available. Please refresh and try again.");
+      return;
+    }
+
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login");
@@ -46,18 +80,14 @@ const TaxOrganizer = () => {
     setError(null);
 
     try {
-      // Shared Tax Organizer template uploaded by admin for all members — use document_id
-      const { documentId, fileName } = await getLatestSharedDocument(
-        URLS.GetTaxOrganizerDocuments,
-        token
-      );
       const fileNo = getStoredUser()?.file_no || "document";
 
-      await downloadSharedDocument({
-        downloadBaseUrl: URLS.DownloadTaxOrganizer,
-        documentId,
+      // Direct download using file_path from GET API response - NO separate Download API call
+      await downloadFromFilePath({
+        filePath: taxOrganizerData.filePath,
+        fileName: taxOrganizerData.fileName || `Tax_Organizer_${fileNo}`,
         token,
-        fallbackFileName: fileName || `Tax_Organizer_${fileNo}.pdf`,
+        baseUrl: URLS.Base_Url.replace(/\/$/, ""), // Remove trailing slash for proper URL joining
       });
     } catch (err) {
       console.error("Download error:", err);
@@ -104,9 +134,14 @@ const TaxOrganizer = () => {
                 <button
                   className="btn-download-fbar"
                   onClick={handleDownload}
-                  disabled={downloading}
+                  disabled={downloading || loading || !taxOrganizerData}
                 >
-                  {downloading ? (
+                  {loading ? (
+                    <>
+                      <Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />
+                      Loading...
+                    </>
+                  ) : downloading ? (
                     <>
                       <Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />
                       Downloading...

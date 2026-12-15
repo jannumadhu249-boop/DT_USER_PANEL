@@ -8,7 +8,7 @@ import { URLS } from "../url";
 import { getStoredUser } from "../utils/user";
 import {
   getLatestSharedDocument,
-  downloadSharedDocument,
+  downloadFromFilePath,
 } from "../utils/documentDownload";
 import "../styles/Dashboard.css";
 
@@ -21,14 +21,43 @@ const FBAR_PARAGRAPHS = [
 const FBARQuestionnaire = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [fbarData, setFbarData] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!getStoredUser()) {
+    const user = getStoredUser();
+    if (!user) {
       navigate("/login");
       return;
     }
+
+    // Fetch document info once on component mount
+    const fetchDocumentInfo = async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        navigate("/login");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        setError(null);
+        const { filePath, fileName } = await getLatestSharedDocument(
+          URLS.GetFbarDocuments,
+          token
+        );
+        setFbarData({ filePath, fileName });
+      } catch (err) {
+        console.error("Error fetching document info:", err);
+        setError(err.message || "Failed to load FBAR Questionnaire. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDocumentInfo();
 
     // Responsive sidebar
     const handleResize = () => setSidebarOpen(window.innerWidth > 768);
@@ -38,6 +67,11 @@ const FBARQuestionnaire = () => {
   }, [navigate]);
 
   const handleDownload = async () => {
+    if (!fbarData) {
+      setError("Document not available. Please refresh and try again.");
+      return;
+    }
+
     const token = localStorage.getItem("token");
     if (!token) {
       navigate("/login");
@@ -48,18 +82,14 @@ const FBARQuestionnaire = () => {
     setError(null);
 
     try {
-      // Shared FBAR template uploaded by admin for all members — use document_id, not member_id
-      const { documentId, fileName } = await getLatestSharedDocument(
-        URLS.GetFbarDocuments,
-        token
-      );
       const fileNo = getStoredUser()?.file_no || "document";
 
-      await downloadSharedDocument({
-        downloadBaseUrl: URLS.DownloadFbarQuestionnaire,
-        documentId,
+      // Direct download using file_path from GET API response - NO separate Download API call
+      await downloadFromFilePath({
+        filePath: fbarData.filePath,
+        fileName: fbarData.fileName || `FBAR_Questionnaire_${fileNo}`,
         token,
-        fallbackFileName: fileName || `FBAR_Questionnaire_${fileNo}.pdf`,
+        baseUrl: URLS.Base_Url.replace(/\/$/, ""), // Remove trailing slash for proper URL joining
       });
     } catch (err) {
       console.error("Download error:", err);
@@ -106,9 +136,14 @@ const FBARQuestionnaire = () => {
                 <button
                   className="btn-download-fbar"
                   onClick={handleDownload}
-                  disabled={downloading}
+                  disabled={downloading || loading || !fbarData}
                 >
-                  {downloading ? (
+                  {loading ? (
+                    <>
+                      <Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />
+                      Loading...
+                    </>
+                  ) : downloading ? (
                     <>
                       <Loader2 size={20} style={{ animation: "spin 1s linear infinite" }} />
                       Downloading...

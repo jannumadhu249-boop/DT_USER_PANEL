@@ -266,7 +266,9 @@ const Login = () => {
 
         // ── Show Welcome Modal if API indicates display: true ──
         // Check both top-level and nested data.display
-        if (data.display === true || data.data?.display === true) {
+        sessionStorage.removeItem("welcome_dismissed");
+        const displayFlag = data.display ?? data.data?.display;
+        if (displayFlag === true || displayFlag === "true" || displayFlag === 1) {
           localStorage.setItem("showWelcomeModal", "true");
         }
 
@@ -337,7 +339,9 @@ const Login = () => {
 
         // ── Show Welcome Modal if API indicates display: true ──
         // Check both top-level and nested data.display
-        if (data.display === true || data.data?.display === true) {
+        sessionStorage.removeItem("welcome_dismissed");
+        const displayFlag = data.display ?? data.data?.display;
+        if (displayFlag === true || displayFlag === "true" || displayFlag === 1) {
           localStorage.setItem("showWelcomeModal", "true");
         }
 
