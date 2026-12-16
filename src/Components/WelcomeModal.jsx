@@ -25,7 +25,10 @@ const WelcomeModal = ({ isOpen, onClose, userData }) => {
   const fileNo = user?.file_no || "N/A";
   
   // Check if user is an old/existing member (cmember: false means old member, true means new member)
-  const isOldMember = user?.cmember === false;
+  const isOldMember =
+    user?.cmember === false ||
+    user?.cmember === "false" ||
+    user?.cmember === 0;
   
   // The profile endpoint can send `file_status` as a workflow code ("PP_EF"),
   // as a ready-made label, or as { code, name }. Route all three through the
@@ -98,6 +101,7 @@ const WelcomeModal = ({ isOpen, onClose, userData }) => {
                   fontSize: "0.9rem",
                   color: "#1e3a8a",
                   lineHeight: "1.5",
+                  textAlign: "left",
                 }}
               >
                 Your personal information has been carried forward from last year. Please review and update it if necessary.

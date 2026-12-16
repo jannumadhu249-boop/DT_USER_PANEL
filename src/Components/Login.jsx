@@ -261,6 +261,7 @@ const Login = () => {
             file_no: userObj.file_no || "",
             image: userObj.image || "",
             email_verified: true,
+            cmember: userObj.cmember ?? data.cmember,
           })
         );
 
@@ -334,6 +335,7 @@ const Login = () => {
             file_no: data.data.file_no,
             image: data.data.image,
             email_verified: data.data.email_verified,
+            cmember: data.data?.cmember ?? data.cmember,
           })
         );
 

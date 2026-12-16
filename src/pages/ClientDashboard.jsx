@@ -225,11 +225,12 @@ const ClientDashboard = () => {
           const updated = {
             ...stored,
             ...profileData,
+            cmember: profileData.cmember ?? stored.cmember,
             file_status: profileData.file_status || stored.file_status || { code: "", name: "" },
           };
           setUser(updated);
           localStorage.setItem("user", JSON.stringify(updated));
-          setWelcomeUserData(profileData);
+          setWelcomeUserData(updated);
           const shouldShowFromProfile =
             profileData.showWelcome === true ||
             profileData.showWelcome === "true" ||
