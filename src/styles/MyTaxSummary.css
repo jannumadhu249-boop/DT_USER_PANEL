@@ -136,6 +136,11 @@
     align-items: center;
     justify-content: center;
   }
+
+  .dv-toolbar {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+  }
 }
 
 /* Action Button */

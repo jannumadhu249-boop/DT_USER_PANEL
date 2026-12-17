@@ -1866,6 +1866,20 @@
     align-items: flex-start;
     gap: 10px;
   }
+  .cd-welcome-title {
+    font-size: 21px;
+  }
+  .cd-overview-panel,
+  .cd-intake-card {
+    padding: 18px 16px;
+  }
+  .cd-intake-title-group {
+    min-width: 0;
+  }
+  .cd-intake-progress-box {
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 /* ── Overview Panel ──────────────────────────────────────── */

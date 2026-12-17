@@ -1227,3 +1227,35 @@
   color: #64748b;
 }
 
+@media (max-width: 768px) {
+  .make-payment-container {
+    padding: 1rem;
+  }
+
+  .mp-header-card {
+    padding: 1.5rem 1.25rem;
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+  }
+
+  .mp-header-title-area h2 {
+    font-size: 1.45rem;
+  }
+
+  .mp-card {
+    padding: 1.25rem;
+    border-radius: 16px;
+    margin-bottom: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .mp-header-title-area h2 {
+    font-size: 1.25rem;
+  }
+
+  .mp-paypal-buttons-box {
+    padding: 1rem;
+  }
+}
+

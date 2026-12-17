@@ -228,7 +228,7 @@ const ScheduleTaxConsultation = () => {
         <div className="breadcrumb">
           <a href="/dashboard">Home</a>
           <span className="breadcrumb-separator">›</span>
-          <span className="breadcrumb-current">Schedule Tax Consultation</span>
+          <span className="breadcrumb-current">Schedule For Tax Notes</span>
         </div>
 
         <div className="form-container" style={{ width: "100%" }}>
@@ -257,7 +257,7 @@ const ScheduleTaxConsultation = () => {
                 }}
               >
                 <h3 className="form-title" style={{ margin: 0, fontSize: "1.25rem", fontWeight: 700 }}>
-                  Schedule New Consultation
+                  Schedule New Tax Notes
                 </h3>
               </div>
 
@@ -283,7 +283,7 @@ const ScheduleTaxConsultation = () => {
                 <div
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))",
                     gap: "1.5rem",
                     marginBottom: "1.5rem",
                   }}
@@ -428,7 +428,7 @@ const ScheduleTaxConsultation = () => {
               }}
             >
               <h3 className="form-title" style={{ margin: 0, fontSize: "1.35rem", fontWeight: 700 }}>
-                Scheduled Consultations ({schedules.length})
+                Scheduled For Tax Notes ({schedules.length})
               </h3>
               <button
                 onClick={() => {
@@ -455,7 +455,7 @@ const ScheduleTaxConsultation = () => {
                   </>
                 ) : (
                   <>
-                    <CalendarPlus size={16} /> + Schedule Consultation
+                    <CalendarPlus size={16} /> + Schedule New Tax Notes
                   </>
                 )}
               </button>

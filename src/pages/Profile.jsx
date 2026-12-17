@@ -380,11 +380,14 @@ const Profile = () => {
   return (
     <div className="dashboard-container">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
+      {sidebarOpen && (
+        <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
+      )}
 
       <div className={`main-content ${!sidebarOpen ? "sidebar-closed" : ""}`}>
         <Header sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-        <div className="content-area w-100 p-4" style={{ minHeight: "85vh" }}>
+        <div className="content-area w-100 p-3 p-md-4" style={{ minHeight: "85vh" }}>
           {/* Top Alert Message */}
           {alert.message && (
             <div
@@ -413,7 +416,7 @@ const Profile = () => {
           ) : (
             /* Main Modern Profile Card matching the mockup */
             <div
-              className="card border shadow-sm p-4 p-md-5"
+              className="card border shadow-sm p-3 p-md-5"
               style={{
                 borderRadius: "18px",
                 borderColor: "#e5e7eb",
@@ -791,7 +794,7 @@ const Profile = () => {
                           </button>
                         </div>
 
-                        <div className="d-flex justify-content-center gap-2 mb-3" onPaste={handleOtpPaste}>
+                        <div className="d-flex justify-content-center gap-1 gap-sm-2 mb-3" onPaste={handleOtpPaste}>
                           {otpDigits.map((digit, idx) => (
                             <input
                               key={idx}
@@ -804,9 +807,10 @@ const Profile = () => {
                               onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                               className="form-control text-center fw-bold"
                               style={{
-                                width: "45px",
-                                height: "48px",
-                                fontSize: "1.2rem",
+                                width: "clamp(36px, 11vw, 45px)",
+                                height: "46px",
+                                padding: "0.25rem",
+                                fontSize: "1.1rem",
                                 borderRadius: "8px",
                                 borderColor: digit ? "#2c2f7e" : "#cbd5e1",
                               }}
