@@ -7,6 +7,7 @@ import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
 import { useNavigate } from "react-router-dom";
 import { URLS } from "../url";
+import { COUNTRY_CODES, splitPhoneAndCode, formatNationalPhone } from "../utils/phone";
 import "../styles/Dashboard.css";
 import { CheckCircle, XCircle, X, User, Mail, Phone, Calendar, MapPin, Building2, Hash, FileText, Heart, Clock, Users2 } from "lucide-react";
 
@@ -39,7 +40,9 @@ const Taxpayer = () => {
     visa_type: "NOT AVAILABLE",
     filing_status: "Single",
     timezone: "MST",
+    contact_country_code: "+1",
     contact_number: "",
+    alternate_country_code: "+1",
     alternate_number: "",
     email: "",
     alternate_email: "",
@@ -50,23 +53,12 @@ const Taxpayer = () => {
     zipcode: "",
   });
 
-  // Extract only the digits the user actually typed, dropping the fixed "+1" country code.
-  const phoneDigits = (value) => {
-    const raw = String(value || "");
-    const withoutCode = raw.startsWith("+1") ? raw.slice(2) : raw;
-    const digits = withoutCode.replace(/\D/g, "");
-    // A pasted value may still carry the country code, e.g. "15551234567".
-    const national = digits.length > 10 && digits.startsWith("1") ? digits.slice(1) : digits;
-    return national.slice(0, 10);
-  };
+  // Extract up to 10 national digits (country code is managed by the dropdown).
+  const phoneDigits = (value) =>
+    String(value || "").replace(/\D/g, "").slice(0, 10);
 
-  // Render the national digits as "+1(XXX)XXX-XXXX".
-  const formatPhone = (digits) => {
-    if (!digits) return "";
-    if (digits.length <= 3) return `+1(${digits}`;
-    if (digits.length <= 6) return `+1(${digits.slice(0, 3)})${digits.slice(3)}`;
-    return `+1(${digits.slice(0, 3)})${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
+  // Render the national digits as "(XXX)XXX-XXXX".
+  const formatPhone = (digits) => formatNationalPhone(digits);
 
   const isValidPhone = (digits) => /^\d{10}$/.test(digits);
   const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -116,6 +108,14 @@ const Taxpayer = () => {
 
       if (resData.success && resData.data) {
         const item = resData.data;
+        const contactParsed = splitPhoneAndCode(
+          item.contact_number,
+          item.country_code || "+1"
+        );
+        const altParsed = splitPhoneAndCode(
+          item.alternate_number,
+          item.alternate_country_code || item.country_code || "+1"
+        );
         setFormData({
           first_name: item.first_name || "",
           middle_name: item.middle_name || "",
@@ -126,8 +126,10 @@ const Taxpayer = () => {
           visa_type: item.visa_type || "NOT AVAILABLE",
           filing_status: item.filing_status || "Single",
           timezone: item.timezone || "MST",
-          contact_number: normalisePhone(item.contact_number) || "",
-          alternate_number: normalisePhone(item.alternate_number) || "",
+          contact_country_code: contactParsed.countryCode,
+          contact_number: formatPhone(contactParsed.digits),
+          alternate_country_code: altParsed.countryCode,
+          alternate_number: formatPhone(altParsed.digits),
           email: item.email || "",
           alternate_email: item.alternate_email || "",
           date_of_marriage: item.date_of_marriage || "",
@@ -150,12 +152,17 @@ const Taxpayer = () => {
         try {
           const savedUser = JSON.parse(localStorage.getItem("user") || "{}");
           if (savedUser && (savedUser.first_name || savedUser.last_name || savedUser.email)) {
+            const savedContact = splitPhoneAndCode(
+              savedUser.contact_number,
+              savedUser.country_code || "+1"
+            );
             setFormData((prev) => ({
               ...prev,
               first_name: savedUser.first_name || prev.first_name,
               last_name: savedUser.last_name || prev.last_name,
               email: savedUser.email || prev.email,
-              contact_number: savedUser.contact_number || prev.contact_number,
+              contact_country_code: savedContact.countryCode,
+              contact_number: formatPhone(savedContact.digits) || prev.contact_number,
             }));
           }
         } catch (_) { }
@@ -211,16 +218,11 @@ const Taxpayer = () => {
   };
 
   const handlePhoneChange = (e, fieldName) => {
-    // Parse the typed value without its "+1" prefix, otherwise that prefix digit
-    // is counted as user input and the field fills up with 1s.
     const formatted = formatPhone(phoneDigits(e.target.value));
     setFormData((prev) => ({ ...prev, [fieldName]: formatted }));
     if (error) setError("");
     if (successMsg) setSuccessMsg("");
   };
-
-
-  const normalisePhone = (raw) => formatPhone(phoneDigits(raw));
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -348,8 +350,13 @@ const Taxpayer = () => {
       visa_type: formData.visa_type,
       filing_status: formData.filing_status,
       timezone: formData.timezone,
-      contact_number: formData.contact_number,
-      alternate_number: formData.alternate_number,
+      country_code: formData.contact_country_code,
+      contact_number: formData.contact_number
+        ? `${formData.contact_country_code}${formData.contact_number}`
+        : "",
+      alternate_number: formData.alternate_number
+        ? `${formData.alternate_country_code}${formData.alternate_number}`
+        : "",
       email: formData.email,
       alternate_email: formData.alternate_email,
       mailing_address: formData.mailing_address,
@@ -808,30 +815,62 @@ const Taxpayer = () => {
                     <label>
                       Contact Number <span style={{ color: "red" }}>*</span>
                     </label>
-                    <div className="input-icon-wrap">
-                      <span className="input-icon"><Phone size={18} /></span>
-                      <input
-                        type="text"
-                        className="form-control"
-                        placeholder="+1(XXX)XXX-XXXX"
-                        name="contact_number"
-                        value={formData.contact_number}
-                        onChange={(e) => handlePhoneChange(e, "contact_number")}
-                      />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <select
+                        className="form-select"
+                        name="contact_country_code"
+                        value={formData.contact_country_code}
+                        onChange={handleChange}
+                        aria-label="Contact country code"
+                        style={{ width: "110px", flexShrink: 0, padding: "0.5rem 0.5rem" }}
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="input-icon-wrap" style={{ flex: 1, minWidth: 0 }}>
+                        <span className="input-icon"><Phone size={18} /></span>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="(XXX)XXX-XXXX"
+                          name="contact_number"
+                          value={formData.contact_number}
+                          onChange={(e) => handlePhoneChange(e, "contact_number")}
+                        />
+                      </div>
                     </div>
                   </div>
                   <div className="form-group">
                     <label>Alternate Number</label>
-                    <div className="input-icon-wrap">
-                      <span className="input-icon"><Phone size={18} /></span>
-                      <input
-                        type="text"
-                        className="form-control"
-                        placeholder="+1(XXX)XXX-XXXX"
-                        name="alternate_number"
-                        value={formData.alternate_number}
-                        onChange={(e) => handlePhoneChange(e, "alternate_number")}
-                      />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <select
+                        className="form-select"
+                        name="alternate_country_code"
+                        value={formData.alternate_country_code}
+                        onChange={handleChange}
+                        aria-label="Alternate country code"
+                        style={{ width: "110px", flexShrink: 0, padding: "0.5rem 0.5rem" }}
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option key={c.value} value={c.value}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="input-icon-wrap" style={{ flex: 1, minWidth: 0 }}>
+                        <span className="input-icon"><Phone size={18} /></span>
+                        <input
+                          type="text"
+                          className="form-control"
+                          placeholder="(XXX)XXX-XXXX"
+                          name="alternate_number"
+                          value={formData.alternate_number}
+                          onChange={(e) => handlePhoneChange(e, "alternate_number")}
+                        />
+                      </div>
                     </div>
                   </div>
 

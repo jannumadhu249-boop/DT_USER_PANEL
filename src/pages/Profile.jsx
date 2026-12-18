@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { URLS } from "../url";
 import { getStoredUser } from "../utils/user";
+import { COUNTRY_CODES, splitPhoneAndCode } from "../utils/phone";
 import "../styles/Dashboard.css";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -28,6 +29,7 @@ const Profile = () => {
     name: "",
     email: "",
     alternate_email: "",
+    country_code: "+1",
     contact_number: "",
   });
 
@@ -38,6 +40,7 @@ const Profile = () => {
   // type: "email" | "alt_email" | "phone" | null
   const [modalType, setModalType] = useState(null);
   const [modalInput, setModalInput] = useState("");
+  const [phoneCountryCode, setPhoneCountryCode] = useState("+1");
   const [modalError, setModalError] = useState("");
   const [modalSuccess, setModalSuccess] = useState("");
   const [modalLoading, setModalLoading] = useState(false);
@@ -121,6 +124,18 @@ const Profile = () => {
         stored.name ||
         "User";
 
+      const rawContact =
+        taxPayerData.contact_number ||
+        profileData.contact_number ||
+        stored.contact_number ||
+        "";
+      const fallbackCode =
+        taxPayerData.country_code ||
+        profileData.country_code ||
+        stored.country_code ||
+        "+1";
+      const parsedPhone = splitPhoneAndCode(rawContact, fallbackCode);
+
       setProfile({
         first_name: firstName,
         last_name: lastName,
@@ -135,11 +150,8 @@ const Profile = () => {
           profileData.alternate_email ||
           stored.alternate_email ||
           "",
-        contact_number:
-          taxPayerData.contact_number ||
-          profileData.contact_number ||
-          stored.contact_number ||
-          "",
+        country_code: parsedPhone.countryCode,
+        contact_number: parsedPhone.digits || rawContact,
       });
     } catch (err) {
       setAlert({
@@ -168,7 +180,9 @@ const Profile = () => {
     } else if (type === "alt_email") {
       setModalInput(profile.alternate_email || "");
     } else if (type === "phone") {
-      setModalInput(profile.contact_number || "");
+      const parsed = splitPhoneAndCode(profile.contact_number, profile.country_code || "+1");
+      setPhoneCountryCode(parsed.countryCode);
+      setModalInput(parsed.digits);
     }
   };
 
@@ -313,19 +327,24 @@ const Profile = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ contact_number: cleanPhone }),
+        body: JSON.stringify({
+          contact_number: cleanPhone,
+          country_code: phoneCountryCode,
+        }),
       });
 
       const resData = await res.json();
       if (resData.success) {
         setProfile((prev) => ({
           ...prev,
+          country_code: phoneCountryCode,
           contact_number: cleanPhone,
         }));
 
         const stored = getStoredUser() || {};
         const updated = {
           ...stored,
+          country_code: phoneCountryCode,
           contact_number: cleanPhone,
         };
         localStorage.setItem("user", JSON.stringify(updated));
@@ -597,7 +616,7 @@ const Profile = () => {
                           style={{ fontSize: "0.97rem", color: "#0f172a" }}
                         >
                           {profile.contact_number
-                            ? `${profile.contact_number}`
+                            ? `${profile.country_code ? `${profile.country_code} ` : ""}${profile.contact_number}`
                             : "—"}
                         </div>
                       </div>
@@ -860,16 +879,32 @@ const Profile = () => {
                       <label className="form-label small fw-semibold text-uppercase text-muted">
                         Phone Number
                       </label>
-                      <input
-                        type="tel"
-                        maxLength="10"
-                        className="form-control"
-                        placeholder="10-digit phone number"
-                        value={modalInput}
-                        onChange={(e) => setModalInput(e.target.value.replace(/\D/g, ""))}
-                        disabled={modalLoading}
-                        style={{ borderRadius: "8px" }}
-                      />
+                      <div className="d-flex gap-2 align-items-center">
+                        <select
+                          className="form-select"
+                          value={phoneCountryCode}
+                          onChange={(e) => setPhoneCountryCode(e.target.value)}
+                          disabled={modalLoading}
+                          aria-label="Phone country code"
+                          style={{ width: "110px", flexShrink: 0, borderRadius: "8px", padding: "0.5rem 0.5rem" }}
+                        >
+                          {COUNTRY_CODES.map((c) => (
+                            <option key={c.value} value={c.value}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          type="tel"
+                          maxLength="10"
+                          className="form-control"
+                          placeholder="10-digit phone number"
+                          value={modalInput}
+                          onChange={(e) => setModalInput(e.target.value.replace(/\D/g, ""))}
+                          disabled={modalLoading}
+                          style={{ borderRadius: "8px", flex: 1, minWidth: 0 }}
+                        />
+                      </div>
                       <small className="text-muted mt-1 d-block">
                         Must contain exactly 10 digits.
                       </small>
